@@ -3,7 +3,7 @@
 // gemeinsam neu, und sie erscheinen beim nächsten Start.
 const CACHE = 'einkauf-dev';
 const DATEIEN = [
-  './', 'index.html', 'style.css', 'js/app.js', 'js/logic.js', 'data/rezepte.json',
+  './', 'index.html', 'style.css', 'js/app.js', 'js/logic.js', 'data/rezepte.json', 'data/uebertragung.json',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

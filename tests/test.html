@@ -59,6 +59,26 @@
   gleich('Erledigtes wird nicht mehr eingekauft', posten(z, 'vollkornnudeln'), undefined);
 
   z = leer();
+  L.einplanen(z, 'pasta', 1, 2);
+  L.weitereMahlzeit(z, z.kalender[0].id, 2, 1);
+  gleich('Zweite Mahlzeit wird nicht doppelt eingekauft', posten(z, 'vollkornnudeln').fehlt, 400);
+  L.entfernen(z, z.kalender[0].id);
+  gleich('Kochtermin entfernt: nächster übernimmt', [z.kalender.length, z.kalender[0].reste, posten(z, 'vollkornnudeln').fehlt], [1, false, 400]);
+
+  z = leer();
+  z.zutaten.hier = { name: 'Tee', einheit: null, kategorie: 'x', eigen: true };
+  z.zutaten.nur = { name: 'Nur hier', einheit: null, kategorie: 'x', eigen: true };
+  z.vorrat = { nur: 'da', spinat: 50 };
+  L.uebertragungUebernehmen(z, { stand: 's1', artikel: { pc: { name: 'Tee', kategorie: 'x' } }, vorrat: { pc: 'wenig', bananen: 5 } });
+  gleich('Übertragung ersetzt Vorrat ohne Doppelte', z.vorrat, { hier: 'wenig', bananen: 5, nur: 'da' });
+  gleich('Übertragung merkt sich den Stand', [z.uebernommen, z.zutaten.pc], ['s1', undefined]);
+
+  const pc = await (await fetch('../app/data/uebertragung.json')).json();
+  z = leer();
+  L.uebertragungUebernehmen(z, pc);
+  gleich('PC-Datei: alle Einträge kommen an', Object.keys(z.vorrat).length, Object.keys(pc.vorrat).length);
+
+  z = leer();
   for (let tag = 0; tag < 5; tag++) L.einplanen(z, 'bananenshake', tag, 0);
   gleich('Kalender erhöht den Wochenbedarf erst darüber', L.anzahlGeplant(z, z.rezepte.find((r) => r.id === 'bananenshake')), 5);
 

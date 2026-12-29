@@ -11,7 +11,8 @@ const TITEL = { einkauf: 'Einkauf', planen: 'Planen', vorrat: 'Vorrat', rezepte:
 let zustand;
 let tab = 'einkauf';
 let bearbeitet = null; // Rezept-ID, 'neu' oder null
-let gewaehlt = null; // { rezept } oder { eintrag }: angetippt im Kalender
+let gewaehlt = null; // { rezept }, { eintrag } oder { weitere }: angetippt im Kalender
+let uebertragung = null; // am PC gespeicherter Vorrat, falls vorhanden
 
 const inhalt = document.getElementById('inhalt');
 
@@ -68,10 +69,19 @@ const nachKategorie = (eintraege) => {
 
 // ---------- Einkauf ----------
 
+/** Bietet den am PC gespeicherten Vorrat an, bis er einmal übernommen wurde. */
+function uebertragungsHinweis() {
+  if (!uebertragung || zustand.uebernommen === uebertragung.stand) return null;
+  return el('button', {
+    className: 'haupt-knopf breit',
+    onclick: () => mitRueckgaengig('Vorrat vom PC übernommen', () => L.uebertragungUebernehmen(zustand, uebertragung)),
+  }, 'Vorrat vom PC übernehmen');
+}
+
 function ansichtEinkauf() {
   const liste = L.einkaufsliste(zustand);
   if (!liste.length) {
-    return [el('p', { className: 'leer' }, 'Nichts einzukaufen. Unter „Planen“ wählst du Gerichte aus.')];
+    return [uebertragungsHinweis(), el('p', { className: 'leer' }, 'Nichts einzukaufen. Unter „Planen“ wählst du Gerichte aus.')].filter(Boolean);
   }
   const teile = nachKategorie(liste).flatMap(([kategorie, posten]) => [
     el('h2', {}, kategorie),
@@ -84,7 +94,7 @@ function ansichtEinkauf() {
       onclick: () => mitRueckgaengig(`${anzahl} Artikel in den Vorrat gebucht`, () => L.einkaufUebernehmen(zustand)),
     }, `${anzahl} Artikel in den Vorrat buchen`));
   }
-  return teile;
+  return [uebertragungsHinweis(), ...teile].filter(Boolean);
 }
 
 function einkaufsZeile(posten) {
@@ -122,9 +132,8 @@ function einkaufsZeile(posten) {
 function ansichtPlanen() {
   return [
     ...kalenderAnsicht(),
-    el('h2', {}, 'Zwischendurch (pro Woche)'),
+    el('h2', {}, 'Zwischendurch'),
     el('div', { className: 'karte' },
-      zustand.rezepte.filter((r) => r.art === 'regelmaessig').map(wochenZeile),
       artikelListe().filter((z) => z.kategorie === 'Zwischendurch').map(vorratsZeile),
     ),
     artikelFormular('Zwischendurch'),
@@ -134,6 +143,10 @@ function ansichtPlanen() {
 /** Legt das Gewählte bzw. Gezogene in ein Feld des Kalenders. */
 function ablegen(was, tag, zeit) {
   aendern(() => {
+    if (was.weitere) {
+      L.weitereMahlzeit(zustand, was.weitere, tag, zeit); // bleibt aktiv für weitere Felder
+      return;
+    }
     if (was.rezept) L.einplanen(zustand, was.rezept, tag, zeit);
     else Object.assign(zustand.kalender.find((e) => e.id === was.eintrag) ?? {}, { tag, zeit });
     gewaehlt = null;
@@ -203,9 +216,11 @@ function kalenderAnsicht() {
     className: `chip ${r.art}${gewaehlt?.rezept === r.id ? ' an' : ''}`,
   }, r.name), { rezept: r.id })));
 
+  const aktiv = zustand.kalender.find((e) => e.id === (gewaehlt?.eintrag ?? gewaehlt?.weitere));
   const eintragKnopf = (e) => ziehbar(el('button', {
-    className: `chip ${rezeptVon(e.rezept).art}${gewaehlt?.eintrag === e.id ? ' an' : ''}${e.erledigt ? ' fertig' : ''}`,
-  }, `${rezeptVon(e.rezept).name}${e.reste ? ' (Reste)' : ''}`), { eintrag: e.id });
+    className: `chip ${rezeptVon(e.rezept).art}${gewaehlt?.eintrag === e.id ? ' an' : ''}`
+      + `${aktiv?.gruppe && e.gruppe === aktiv.gruppe ? ' verwandt' : ''}${e.erledigt ? ' fertig' : ''}`,
+  }, `${e.reste ? '↻ ' : ''}${rezeptVon(e.rezept).name}`), { eintrag: e.id });
 
   const raster = el('div', { className: 'karte kalender' },
     el('span'),
@@ -222,32 +237,32 @@ function kalenderAnsicht() {
     ]),
   );
 
-  const teile = [
-    vorlagen,
-    el('p', { className: 'klein' }, gewaehlt ? 'Jetzt ein Feld im Kalender antippen.' : 'In ein Feld ziehen, oder antippen und dann das Feld antippen.'),
-    raster,
-  ];
+  let hinweis = 'In ein Feld ziehen, oder antippen und dann das Feld antippen.';
+  if (gewaehlt) hinweis = 'Jetzt ein Feld im Kalender antippen.';
+  if (gewaehlt?.weitere) hinweis = 'Tippe alle Felder an, in denen du noch davon isst, dann „Fertig“.';
+  const teile = [vorlagen, el('p', { className: 'klein' }, hinweis), raster];
 
+  if (gewaehlt?.weitere) {
+    teile.push(el('button', { className: 'haupt-knopf breit', onclick: () => { gewaehlt = null; zeichnen(); } }, 'Fertig'));
+  }
   const eintrag = zustand.kalender.find((e) => e.id === gewaehlt?.eintrag);
   if (eintrag) {
     const name = rezeptVon(eintrag.rezept).name;
     teile.push(el('div', { className: 'knoepfe' },
       el('strong', { className: 'ganz' }, `${name}, ${TAGE[eintrag.tag]} ${ZEITEN[eintrag.zeit]}`),
-      !eintrag.erledigt && el('button', {
+      el('button', {
         className: 'haupt-knopf',
-        onclick: () => mitRueckgaengig(eintrag.reste ? `${name} abgehakt` : `${name}: Zutaten abgezogen`, () => {
+        onclick: () => { gewaehlt = { weitere: eintrag.id }; zeichnen(); },
+      }, '+ Weitere Mahlzeit'),
+      !eintrag.erledigt && el('button', {
+        onclick: () => mitRueckgaengig(eintrag.reste ? `${name} gegessen` : `${name}: Zutaten abgezogen`, () => {
           L.eintragKochen(zustand, eintrag.id);
           gewaehlt = null;
         }),
-      }, 'Gekocht'),
-      !eintrag.erledigt && el('button', {
-        className: eintrag.reste ? 'an' : '',
-        'aria-pressed': String(eintrag.reste),
-        onclick: () => aendern(() => { eintrag.reste = !eintrag.reste; }),
-      }, 'Reste (nichts einkaufen)'),
+      }, eintrag.reste ? 'Gegessen' : 'Gekocht'),
       el('button', {
         onclick: () => aendern(() => {
-          zustand.kalender = zustand.kalender.filter((e) => e.id !== eintrag.id);
+          L.entfernen(zustand, eintrag.id);
           gewaehlt = null;
         }),
       }, 'Entfernen'),
@@ -290,12 +305,13 @@ const artikelListe = () => Object.entries(zustand.zutaten)
 
 function ansichtVorrat() {
   return [
+    uebertragungsHinweis(),
     artikelFormular('Tee & Getränke'),
     ...nachKategorie(artikelListe()).flatMap(([kategorie, eintraege]) => [
       el('h2', {}, kategorie),
       el('div', { className: 'karte' }, eintraege.map(vorratsZeile)),
     ]),
-  ];
+  ].filter(Boolean);
 }
 
 /** Artikel ohne Rezept, z. B. Knabberzeug, Tee oder Kosmetik. */
@@ -384,6 +400,8 @@ function ansichtRezepte() {
   );
   return [
     el('div', { className: 'karte' }, zustand.rezepte.map(zeile)),
+    el('h2', {}, 'Immer genug da (pro Woche)'),
+    el('div', { className: 'karte' }, zustand.rezepte.filter((r) => r.art === 'regelmaessig').map(wochenZeile)),
     el('button', { className: 'haupt-knopf breit', onclick: () => { bearbeitet = 'neu'; zeichnen(); } }, 'Neues Rezept'),
     el('h2', {}, 'Sicherung'),
     el('div', { className: 'knoepfe' },
@@ -538,6 +556,12 @@ async function start() {
     });
   }
   zeichnen();
+  try {
+    uebertragung = await (await fetch('data/uebertragung.json')).json();
+    zeichnen();
+  } catch {
+    // Ohne Datei gibt es nichts zu übernehmen.
+  }
   navigator.storage?.persist?.();
   // Lokal ohne Service Worker, sonst zeigt der Cache alte Dateien.
   if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname)) navigator.serviceWorker.register('sw.js');

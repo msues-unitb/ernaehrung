@@ -48,6 +48,53 @@ export function einplanen(zustand, rezeptId, tag, zeit) {
   zustand.kalender.push({ id: crypto.randomUUID(), rezept: rezeptId, tag, zeit, reste: false, erledigt: false });
 }
 
+/**
+ * Dasselbe Gekochte an einem weiteren Termin essen. Alle Termine teilen sich
+ * eine `gruppe`; eingekauft wird nur für den ersten.
+ */
+export function weitereMahlzeit(zustand, eintragId, tag, zeit) {
+  const quelle = zustand.kalender.find((e) => e.id === eintragId);
+  quelle.gruppe ??= quelle.id;
+  zustand.kalender.push({
+    id: crypto.randomUUID(), rezept: quelle.rezept, gruppe: quelle.gruppe, tag, zeit, reste: true, erledigt: false,
+  });
+}
+
+/** Entfernt einen Termin. War es der zum Kochen, übernimmt der nächste derselben Gruppe. */
+export function entfernen(zustand, eintragId) {
+  const weg = zustand.kalender.find((e) => e.id === eintragId);
+  if (!weg) return;
+  zustand.kalender = zustand.kalender.filter((e) => e !== weg);
+  if (weg.reste || weg.erledigt || !weg.gruppe) return;
+  const nachfolger = zustand.kalender.find((e) => e.gruppe === weg.gruppe && !e.erledigt);
+  if (nachfolger) nachfolger.reste = false;
+}
+
+/**
+ * Übernimmt den am PC gespeicherten Vorrat. Er ersetzt den Stand auf diesem
+ * Gerät; nur selbst angelegte Artikel, die der PC nicht kennt, bleiben.
+ */
+export function uebertragungUebernehmen(zustand, daten) {
+  const ziel = {}; // ID am PC -> ID hier (gleicher Name, aber separat angelegt)
+  for (const [id, artikel] of Object.entries(daten.artikel)) {
+    const vorhanden = Object.keys(zustand.zutaten)
+      .find((k) => k === id || zustand.zutaten[k].name.toLowerCase() === artikel.name.toLowerCase());
+    ziel[id] = vorhanden ?? id;
+    if (!vorhanden) zustand.zutaten[id] = { ...artikel, einheit: null, immer: true, eigen: true };
+  }
+  const neu = {};
+  for (const [id, wert] of Object.entries(daten.vorrat)) {
+    if (zustand.zutaten[ziel[id] ?? id]) neu[ziel[id] ?? id] = wert;
+  }
+  const bekannt = new Set(Object.values(ziel));
+  for (const [id, wert] of Object.entries(zustand.vorrat)) {
+    if (zustand.zutaten[id]?.eigen && !bekannt.has(id)) neu[id] = wert;
+  }
+  zustand.vorrat = neu;
+  zustand.abgehakt = {};
+  zustand.uebernommen = daten.stand;
+}
+
 /** Hakt einen Kalendereintrag ab. Reste verbrauchen keine Zutaten. */
 export function eintragKochen(zustand, eintragId) {
   const eintrag = zustand.kalender.find((e) => e.id === eintragId);

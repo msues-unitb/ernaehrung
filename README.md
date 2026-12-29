@@ -26,6 +26,10 @@ Alles liegt im Browser des Handys. Sicherung: Rezepte → „Daten exportieren�
 Änderungen an der Datei erreichen eine schon benutzte App nicht; Rezepte dann in
 der App bearbeiten.
 
+`app/data/uebertragung.json` ist ein einmaliger Vorrats-Stand vom PC, den die
+App zum Übernehmen anbietet. Für eine neue Übertragung `stand` ändern. Die Datei
+ist öffentlich.
+
 ## Annahmen (in der JSON anpassbar)
 
 - 1 Brokkoli = 400 g, 1 Möhre = 100 g, 1 Packung Sojamilch = 1000 ml
