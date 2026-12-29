@@ -75,7 +75,11 @@
 
   const pc = await (await fetch('../app/data/uebertragung.json')).json();
   z = leer();
+  L.einplanen(z, 'pasta', 0, 2);
+  z.aufgaben.push({ id: 'amt', name: 'Amt', einmalig: true, datum: '2027-01-02', erledigt: false });
   L.uebertragungUebernehmen(z, pc);
+  gleich('PC-Datei: Planung ersetzt', [z.kalender, z.plan.bananenshake, z.aufgaben[0].tage], [[], 4, [2]]);
+  gleich('PC-Datei: eigene Aufgaben bleiben, keine Doppelten', [z.aufgaben.length, z.aufgaben.at(-1).name], [13, 'Amt']);
   gleich('PC-Datei: alle Einträge kommen an', Object.entries(pc.vorrat).filter(([id, w]) => z.vorrat[id] !== w), []);
 
   z = leer();

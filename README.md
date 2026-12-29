@@ -26,7 +26,7 @@ Alles liegt im Browser des Handys. Sicherung: Rezepte → „Daten exportieren�
 Änderungen an der Datei erreichen eine schon benutzte App nicht; Rezepte dann in
 der App bearbeiten.
 
-`app/data/uebertragung.json` ist ein einmaliger Vorrats-Stand vom PC, den die
+`app/data/uebertragung.json` ist ein einmaliger Stand vom PC (Vorrat, Planung), den die
 App zum Übernehmen anbietet. Für eine neue Übertragung `stand` ändern. Die Datei
 ist öffentlich.
 

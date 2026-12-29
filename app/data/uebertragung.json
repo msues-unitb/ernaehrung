@@ -1,24 +1,75 @@
 {
-  "stand": "2026-12-29-1",
+  "stand": "2026-12-29-2",
   "artikel": {
-    "e1738393-33f5-49c4-8fe5-036161a7e83c": { "name": "Linsenchips", "kategorie": "Zwischendurch" },
-    "87a2a2d3-f149-4a03-8a98-608de1111802": { "name": "Tee", "kategorie": "Tee & Getränke" },
-    "fb80f49f-2465-4623-abf5-08f2bc58a5d7": { "name": "Eistee", "kategorie": "Tee & Getränke" },
-    "8b3a858f-012f-4364-baa6-692bb86fc78e": { "name": "Duschgel", "kategorie": "Drogerie & Kosmetik" },
-    "87fd8c58-913f-43f7-a0ea-7fdf83ad7b45": { "name": "Shampoo", "kategorie": "Drogerie & Kosmetik" },
-    "8e2eede9-a984-4563-8b55-5564dd41e395": { "name": "Parfum", "kategorie": "Drogerie & Kosmetik" },
-    "9b9046ec-0ce8-47c9-abde-2b3f596689cb": { "name": "Deo", "kategorie": "Drogerie & Kosmetik" },
-    "c5c06b30-0eaa-4bc6-ae90-a39bcbaa9bdc": { "name": "Seife", "kategorie": "Drogerie & Kosmetik" },
-    "eed40e27-a7f6-4179-918c-843672d8029c": { "name": "Spülmaschinentabs", "kategorie": "Haushalt" },
-    "7b028528-16d3-474b-97e4-612219eef4c5": { "name": "Waschmittel dunkel", "kategorie": "Haushalt" },
-    "7c0fbe26-5a71-40c8-9049-59f105ca1836": { "name": "Waschmittel hell", "kategorie": "Haushalt" }
+    "e1738393-33f5-49c4-8fe5-036161a7e83c": {
+      "name": "Linsenchips",
+      "kategorie": "Zwischendurch"
+    },
+    "87a2a2d3-f149-4a03-8a98-608de1111802": {
+      "name": "Tee",
+      "kategorie": "Tee & Getränke"
+    },
+    "fb80f49f-2465-4623-abf5-08f2bc58a5d7": {
+      "name": "Eistee",
+      "kategorie": "Tee & Getränke"
+    },
+    "8b3a858f-012f-4364-baa6-692bb86fc78e": {
+      "name": "Duschgel",
+      "kategorie": "Drogerie & Kosmetik"
+    },
+    "87fd8c58-913f-43f7-a0ea-7fdf83ad7b45": {
+      "name": "Shampoo",
+      "kategorie": "Drogerie & Kosmetik"
+    },
+    "8e2eede9-a984-4563-8b55-5564dd41e395": {
+      "name": "Parfum",
+      "kategorie": "Drogerie & Kosmetik"
+    },
+    "9b9046ec-0ce8-47c9-abde-2b3f596689cb": {
+      "name": "Deo",
+      "kategorie": "Drogerie & Kosmetik"
+    },
+    "c5c06b30-0eaa-4bc6-ae90-a39bcbaa9bdc": {
+      "name": "Seife",
+      "kategorie": "Drogerie & Kosmetik"
+    },
+    "eed40e27-a7f6-4179-918c-843672d8029c": {
+      "name": "Spülmaschinentabs",
+      "kategorie": "Haushalt"
+    },
+    "7b028528-16d3-474b-97e4-612219eef4c5": {
+      "name": "Waschmittel dunkel",
+      "kategorie": "Haushalt"
+    },
+    "7c0fbe26-5a71-40c8-9049-59f105ca1836": {
+      "name": "Waschmittel hell",
+      "kategorie": "Haushalt"
+    }
   },
   "vorrat": {
-    "fladen": 2, "bananen": 5, "kirschtomaten": 100, "moehren": 5, "spinat": 100, "paprika": 2,
-    "brokkoli": 1, "hummus": 2, "raeuchertofu": 200, "sojacuisine": 1, "sojamilch": 3, "vleisch": 3,
-    "beeren": "da", "chilipaste": "wenig", "erdnussmus": "da", "kidneybohnen": 2,
-    "schwarze-bohnen": 1, "kokosmilch": 1, "mienudeln": 300, "udonnudeln": 200,
-    "vollkornnudeln": 300, "sonnenblumenoel": "da", "zimt": "da",
+    "fladen": 2,
+    "bananen": 5,
+    "kirschtomaten": 100,
+    "moehren": 5,
+    "spinat": 100,
+    "paprika": 2,
+    "brokkoli": 1,
+    "hummus": 2,
+    "raeuchertofu": 200,
+    "sojacuisine": 1,
+    "sojamilch": 3,
+    "vleisch": 3,
+    "beeren": "da",
+    "chilipaste": "wenig",
+    "erdnussmus": "da",
+    "kidneybohnen": 2,
+    "schwarze-bohnen": 1,
+    "kokosmilch": 1,
+    "mienudeln": 300,
+    "udonnudeln": 200,
+    "vollkornnudeln": 300,
+    "sonnenblumenoel": "da",
+    "zimt": "da",
     "e1738393-33f5-49c4-8fe5-036161a7e83c": "da",
     "87a2a2d3-f149-4a03-8a98-608de1111802": "da",
     "fb80f49f-2465-4623-abf5-08f2bc58a5d7": "da",
@@ -29,6 +80,49 @@
     "c5c06b30-0eaa-4bc6-ae90-a39bcbaa9bdc": "da",
     "eed40e27-a7f6-4179-918c-843672d8029c": "da",
     "7b028528-16d3-474b-97e4-612219eef4c5": "da",
-    "7c0fbe26-5a71-40c8-9049-59f105ca1836": "da"
+    "7c0fbe26-5a71-40c8-9049-59f105ca1836": "da",
+    "vitamin-d": "da",
+    "vitamin-b12": "da",
+    "omega-3": "da"
+  },
+  "plan": {
+    "bananenshake": 4,
+    "overnight-oats": 3,
+    "pfannkuchen": 2
+  },
+  "kalender": [],
+  "aufgaben": {
+    "Saugen": [
+      2
+    ],
+    "Aufräumen": [
+      2
+    ],
+    "Bad putzen": [
+      2
+    ],
+    "Küche putzen": [
+      2
+    ],
+    "Spülen": [],
+    "Waschen dunkel": [
+      2
+    ],
+    "Waschen hell": [
+      1
+    ],
+    "Waschen 60 Grad": [
+      1
+    ],
+    "Fenster putzen": [],
+    "Rasieren": [
+      2
+    ],
+    "Gießen": [
+      1
+    ],
+    "Bett neu beziehen": [
+      0
+    ]
   }
 }

@@ -76,8 +76,8 @@ export function entfernen(zustand, eintragId) {
 }
 
 /**
- * Übernimmt den am PC gespeicherten Vorrat. Er ersetzt den Stand auf diesem
- * Gerät; nur selbst angelegte Artikel, die der PC nicht kennt, bleiben.
+ * Übernimmt den am PC gespeicherten Stand. Vorrat, Essensplan und die Tage der
+ * Aufgaben werden ersetzt; Artikel und Aufgaben, die der PC nicht kennt, bleiben.
  */
 export function uebertragungUebernehmen(zustand, daten) {
   const ziel = {}; // ID am PC -> ID hier (gleicher Name, aber separat angelegt)
@@ -97,6 +97,16 @@ export function uebertragungUebernehmen(zustand, daten) {
   }
   zustand.vorrat = neu;
   zustand.abgehakt = {};
+  if (daten.plan) zustand.plan = { ...daten.plan };
+  if (daten.kalender) zustand.kalender = structuredClone(daten.kalender);
+  for (const [name, tage] of Object.entries(daten.aufgaben ?? {})) {
+    let aufgabe = zustand.aufgaben.find((a) => !a.einmalig && a.name === name);
+    if (!aufgabe) {
+      aufgabe = { id: crypto.randomUUID(), name, einmalig: false, tage: [], erledigt: [] };
+      zustand.aufgaben.push(aufgabe);
+    }
+    aufgabe.tage = [...tage];
+  }
   zustand.uebernommen = daten.stand;
 }
 

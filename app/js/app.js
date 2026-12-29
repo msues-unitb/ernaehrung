@@ -75,8 +75,8 @@ function uebertragungsHinweis() {
   if (!uebertragung || zustand.uebernommen === uebertragung.stand) return null;
   return el('button', {
     className: 'haupt-knopf breit',
-    onclick: () => mitRueckgaengig('Vorrat vom PC übernommen', () => L.uebertragungUebernehmen(zustand, uebertragung)),
-  }, 'Vorrat vom PC übernehmen');
+    onclick: () => mitRueckgaengig('Stand vom PC übernommen', () => L.uebertragungUebernehmen(zustand, uebertragung)),
+  }, 'Stand vom PC übernehmen (ersetzt Vorrat und Planung)');
 }
 
 function ansichtEinkauf() {
