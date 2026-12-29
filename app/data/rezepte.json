@@ -1,0 +1,117 @@
+{
+  "zutaten": {
+    "schwarze-bohnen": { "name": "Schwarze Bohnen", "einheit": "Dose", "kategorie": "Konserven & Gläser" },
+    "kidneybohnen": { "name": "Kidneybohnen", "einheit": "Dose", "kategorie": "Konserven & Gläser" },
+    "kokosmilch": { "name": "Kokosnussmilch", "einheit": "Dose", "kategorie": "Konserven & Gläser" },
+    "pesto": { "name": "Pesto", "einheit": null, "kategorie": "Konserven & Gläser" },
+    "erdnussmus": { "name": "Erdnussmus", "einheit": null, "kategorie": "Konserven & Gläser" },
+    "chilipaste": { "name": "Chilipaste", "einheit": null, "kategorie": "Konserven & Gläser" },
+    "paprika": { "name": "Paprika", "einheit": "Stück", "kategorie": "Obst & Gemüse" },
+    "brokkoli": { "name": "Brokkoli", "einheit": "g", "stueckGramm": 400, "kategorie": "Obst & Gemüse" },
+    "moehren": { "name": "Möhren", "einheit": "g", "stueckGramm": 100, "kategorie": "Obst & Gemüse" },
+    "zwiebel": { "name": "Zwiebel", "einheit": "Stück", "kategorie": "Obst & Gemüse" },
+    "kirschtomaten": { "name": "Kirschtomaten", "einheit": "g", "kategorie": "Obst & Gemüse" },
+    "spinat": { "name": "Spinat", "einheit": "g", "kategorie": "Obst & Gemüse" },
+    "bananen": { "name": "Bananen", "einheit": "Stück", "kategorie": "Obst & Gemüse" },
+    "hummus": { "name": "Hummus", "einheit": null, "kategorie": "Kühlregal" },
+    "vleisch": { "name": "Vleisch", "einheit": null, "kategorie": "Kühlregal" },
+    "raeuchertofu": { "name": "Räuchertofu", "einheit": "g", "kategorie": "Kühlregal" },
+    "seitan": { "name": "Seitan", "einheit": "g", "kategorie": "Kühlregal" },
+    "sojaskyr": { "name": "Soja Skyr", "einheit": "g", "kategorie": "Kühlregal" },
+    "sojamilch": { "name": "Sojamilch", "einheit": "ml", "kategorie": "Kühlregal" },
+    "sojacuisine": { "name": "Sojacuisine", "einheit": "Packung", "kategorie": "Kühlregal" },
+    "beeren": { "name": "Gefrorene Beeren", "einheit": "g", "kategorie": "Tiefkühl" },
+    "fladen": { "name": "Fladen", "einheit": null, "kategorie": "Brot & Nudeln" },
+    "udonnudeln": { "name": "Udonnudeln", "einheit": "g", "kategorie": "Brot & Nudeln" },
+    "vollkornnudeln": { "name": "Vollkornnudeln", "einheit": "g", "kategorie": "Brot & Nudeln" },
+    "mienudeln": { "name": "Mienudeln", "einheit": "g", "kategorie": "Brot & Nudeln" },
+    "haferflocken": { "name": "Haferflocken", "einheit": "g", "kategorie": "Vorratsschrank" },
+    "proteinpulver": { "name": "Proteinpulver", "einheit": null, "kategorie": "Vorratsschrank" },
+    "zimt": { "name": "Zimt", "einheit": null, "kategorie": "Vorratsschrank" },
+    "nuesse": { "name": "Nüsse", "einheit": null, "kategorie": "Vorratsschrank" },
+    "backpulver": { "name": "Backpulver", "einheit": null, "kategorie": "Vorratsschrank" },
+    "sesamoel": { "name": "Sesamöl", "einheit": null, "kategorie": "Vorratsschrank" }
+  },
+  "rezepte": [
+    {
+      "id": "wraps", "name": "Wraps", "art": "gericht", "portionen": null, "proWoche": 0,
+      "zutaten": [
+        { "zutat": "schwarze-bohnen", "menge": 1, "einheit": "Dose" },
+        { "zutat": "kidneybohnen", "menge": 1, "einheit": "Dose" },
+        { "zutat": "hummus", "menge": null, "einheit": null },
+        { "zutat": "paprika", "menge": 2, "einheit": "Stück" },
+        { "zutat": "vleisch", "menge": null, "einheit": null },
+        { "zutat": "fladen", "menge": null, "einheit": null }
+      ]
+    },
+    {
+      "id": "udonnudeln", "name": "Udonnudeln", "art": "gericht", "portionen": null, "proWoche": 0,
+      "zutaten": [
+        { "zutat": "udonnudeln", "menge": 200, "einheit": "g" },
+        { "zutat": "brokkoli", "menge": 1, "einheit": "Stück" },
+        { "zutat": "moehren", "menge": 200, "einheit": "g" },
+        { "zutat": "chilipaste", "menge": null, "einheit": null },
+        { "zutat": "erdnussmus", "menge": null, "einheit": null },
+        { "zutat": "kokosmilch", "menge": 0.5, "einheit": "Dose" },
+        { "zutat": "sojacuisine", "menge": 1, "einheit": "Packung" },
+        { "zutat": "vleisch", "menge": null, "einheit": null }
+      ]
+    },
+    {
+      "id": "pasta", "name": "Pasta", "art": "gericht", "portionen": 2, "proWoche": 0,
+      "zutaten": [
+        { "zutat": "vollkornnudeln", "menge": 400, "einheit": "g" },
+        { "zutat": "raeuchertofu", "menge": 600, "einheit": "g" },
+        { "zutat": "pesto", "menge": null, "einheit": null },
+        { "zutat": "kirschtomaten", "menge": 400, "einheit": "g" },
+        { "zutat": "spinat", "menge": 200, "einheit": "g" }
+      ]
+    },
+    {
+      "id": "seitan-pfanne", "name": "Seitan-Gemüse-Pfanne", "art": "gericht", "portionen": 2, "proWoche": 0,
+      "zutaten": [
+        { "zutat": "seitan", "menge": 300, "einheit": "g" },
+        { "zutat": "mienudeln", "menge": 160, "einheit": "g" },
+        { "zutat": "paprika", "menge": 1, "einheit": "Stück" },
+        { "zutat": "brokkoli", "menge": 200, "einheit": "g" },
+        { "zutat": "moehren", "menge": 2, "einheit": "Stück" },
+        { "zutat": "zwiebel", "menge": 1, "einheit": "Stück" },
+        { "zutat": "sesamoel", "menge": 1, "einheit": "TL" }
+      ]
+    },
+    {
+      "id": "bananenshake", "name": "Bananenshake", "art": "regelmaessig", "portionen": null, "proWoche": 4,
+      "zutaten": [
+        { "zutat": "bananen", "menge": 1, "einheit": "Stück" },
+        { "zutat": "sojamilch", "menge": 300, "einheit": "ml" },
+        { "zutat": "proteinpulver", "menge": null, "einheit": null },
+        { "zutat": "erdnussmus", "menge": null, "einheit": null },
+        { "zutat": "beeren", "menge": null, "einheit": null },
+        { "zutat": "zimt", "menge": null, "einheit": null },
+        { "zutat": "nuesse", "menge": null, "einheit": null }
+      ]
+    },
+    {
+      "id": "overnight-oats", "name": "Overnight Oats", "art": "regelmaessig", "portionen": null, "proWoche": 3,
+      "zutaten": [
+        { "zutat": "haferflocken", "menge": 80, "einheit": "g" },
+        { "zutat": "sojaskyr", "menge": 250, "einheit": "g" },
+        { "zutat": "proteinpulver", "menge": null, "einheit": null },
+        { "zutat": "beeren", "menge": 100, "einheit": "g" },
+        { "zutat": "zimt", "menge": null, "einheit": null },
+        { "zutat": "sojamilch", "menge": 100, "einheit": "ml" }
+      ]
+    },
+    {
+      "id": "pfannkuchen", "name": "Pfannkuchen", "art": "regelmaessig", "portionen": null, "proWoche": 2,
+      "zutaten": [
+        { "zutat": "haferflocken", "menge": 80, "einheit": "g" },
+        { "zutat": "sojaskyr", "menge": 150, "einheit": "g" },
+        { "zutat": "proteinpulver", "menge": null, "einheit": null },
+        { "zutat": "bananen", "menge": 0.5, "einheit": "Stück" },
+        { "zutat": "backpulver", "menge": 1, "einheit": "TL" },
+        { "zutat": "sojamilch", "menge": 50, "einheit": "ml" }
+      ]
+    }
+  ]
+}

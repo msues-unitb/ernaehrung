@@ -1,0 +1,33 @@
+# Einkauf & Kochen
+
+PWA für das Handy: Gerichte planen, Vorrat pflegen, Einkaufsliste erhalten.
+Reines HTML und JavaScript, kein Build-Schritt.
+
+## Lokal starten
+
+```powershell
+python -m http.server 8765 --bind 127.0.0.1
+```
+
+- App: http://localhost:8765/app/
+- Tests: http://localhost:8765/tests/test.html
+
+## Veröffentlichen
+
+Jeder Push auf `main` veröffentlicht den Ordner `app/` über GitHub Pages
+(`.github/workflows/pages.yml`). Einmalig im Repository unter
+Settings → Pages → Source „GitHub Actions“ wählen.
+
+## Daten
+
+Alles liegt im Browser des Handys. Sicherung: Rezepte → „Daten exportieren“.
+
+`app/data/rezepte.json` wird nur beim **allerersten** Start geladen. Spätere
+Änderungen an der Datei erreichen eine schon benutzte App nicht; Rezepte dann in
+der App bearbeiten.
+
+## Annahmen (in der JSON anpassbar)
+
+- 1 Brokkoli = 400 g, 1 Möhre = 100 g
+- Overnight Oats: 100 ml Sojamilch (aus „50–100 ml“)
+- Zutaten ohne Mengenangabe sind nur „da“ oder „fehlt“, auch TL-Angaben

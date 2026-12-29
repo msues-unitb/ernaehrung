@@ -1,0 +1,60 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Einkaufslogik</title>
+<pre id="out">läuft …</pre>
+<script type="module">
+  import * as L from '../app/js/logic.js';
+
+  const daten = await (await fetch('../app/data/rezepte.json')).json();
+  const zeilen = [];
+  let fehler = 0;
+  function gleich(name, ist, soll) {
+    const ok = JSON.stringify(ist) === JSON.stringify(soll);
+    if (!ok) fehler++;
+    zeilen.push(`${ok ? 'OK  ' : 'FAIL'} ${name}${ok ? '' : `: ist ${JSON.stringify(ist)}, soll ${JSON.stringify(soll)}`}`);
+  }
+  const posten = (z, id) => L.einkaufsliste(z).find((p) => p.id === id);
+  const leer = () => L.neuerZustand(daten);
+
+  let z = leer();
+  gleich('Wochenbedarf Sojamilch', posten(z, 'sojamilch').fehlt, 1600);
+  gleich('Wochenbedarf Bananen', posten(z, 'bananen').fehlt, 5);
+  gleich('Beeren: Menge plus Zusatz', [posten(z, 'beeren').fehlt, posten(z, 'beeren').zusaetzlich], [300, true]);
+  gleich('Gerichte sind anfangs nicht geplant', posten(z, 'seitan'), undefined);
+
+  z.plan = { udonnudeln: 1, 'seitan-pfanne': 1 };
+  gleich('Brokkoli: Stück und Gramm addiert', posten(z, 'brokkoli').fehlt, 600);
+  gleich('Möhren: Gramm und Stück addiert', posten(z, 'moehren').fehlt, 400);
+  z.vorrat.brokkoli = 500;
+  gleich('Vorrat wird abgezogen', posten(z, 'brokkoli').fehlt, 100);
+  z.vorrat.brokkoli = 600;
+  gleich('Genug da: nicht auf der Liste', posten(z, 'brokkoli'), undefined);
+  z.vorrat.chilipaste = true;
+  gleich('Basic "da": nicht auf der Liste', posten(z, 'chilipaste'), undefined);
+
+  z = leer();
+  z.plan = { pasta: 2 };
+  z.abgehakt = { spinat: 500, pesto: null };
+  L.einkaufUebernehmen(z);
+  gleich('Einkauf: Menge gebucht', z.vorrat.spinat, 500);
+  gleich('Einkauf: Basic gebucht', z.vorrat.pesto, true);
+  gleich('Einkauf: Haken geleert', z.abgehakt, {});
+  L.kochen(z, 'pasta');
+  gleich('Kochen zieht ab', z.vorrat.spinat, 300);
+  gleich('Kochen verringert Plan', z.plan.pasta, 1);
+  gleich('Vorrat wird nie negativ', z.vorrat.raeuchertofu, 0);
+
+  z = leer();
+  L.kochen(z, 'bananenshake');
+  gleich('Regelmäßiges bleibt im Plan', z.plan.bananenshake, 4);
+
+  const ids = daten.rezepte.flatMap((r) => r.zutaten.map((zz) => zz.zutat));
+  gleich('Alle Zutaten sind definiert', ids.filter((id) => !daten.zutaten[id]), []);
+  const unklar = daten.rezepte.flatMap((r) => r.zutaten
+    .filter((zz) => daten.zutaten[zz.zutat].einheit && zz.menge != null && L.inBasisMenge(daten.zutaten[zz.zutat], zz) == null)
+    .map((zz) => `${r.id}/${zz.zutat}`));
+  gleich('Alle Einheiten sind umrechenbar', unklar, []);
+
+  zeilen.push('', fehler ? `${fehler} FEHLER` : 'Alle Tests bestanden');
+  document.getElementById('out').textContent = zeilen.join('\n');
+</script>
