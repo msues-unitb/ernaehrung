@@ -423,6 +423,9 @@ function ansichtAufgaben() {
       + `${gewaehlt?.aufgabe === a.id && gewaehlt.von === tag ? ' an' : ''}`,
   }, a.name), { aufgabe: a.id, von: tag });
 
+  // Oben steht nur, was noch keinen Platz hat.
+  const offen = zustand.aufgaben.filter((a) => (a.einmalig ? !a.erledigt && !a.datum : !a.tage.length));
+
   const woche = el('div', { className: 'karte woche' }, TAGE.flatMap((name, tag) => {
     const datum = L.datumInWoche(jetzt, tag);
     return [
@@ -443,7 +446,8 @@ function ansichtAufgaben() {
         a.einmalig && a.datum < jetzt ? `überfällig seit ${kurzDatum(a.datum)}` : null)))
       : el('p', { className: 'klein' }, 'Für heute ist nichts eingeplant.'),
     el('h2', {}, 'Diese Woche'),
-    el('div', { className: 'vorlagen' }, zustand.aufgaben.filter((a) => !a.einmalig || !a.erledigt).map(vorlage)),
+    el('div', { className: 'vorlagen' }, offen.map(vorlage)),
+    !offen.length && el('p', { className: 'klein' }, 'Alles eingeplant.'),
     el('p', { className: 'klein' }, gewaehlt?.aufgabe ? 'Jetzt einen Tag antippen.' : 'Auf einen Tag ziehen, oder antippen und dann den Tag antippen.'),
     woche,
   ];
@@ -461,6 +465,9 @@ function ansichtAufgaben() {
       el('button', {
         onclick: () => aendern(() => { L.aufgabeVomTag(gewaehlte, tag); gewaehlt = null; }),
       }, 'Vom Tag entfernen'),
+      !gewaehlte.einmalig && el('button', {
+        onclick: () => { gewaehlt = { aufgabe: gewaehlte.id }; zeichnen(); },
+      }, '+ Weiterer Tag'),
       !gewaehlte.einmalig && loeschen(gewaehlte),
     ));
   }
