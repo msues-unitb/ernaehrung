@@ -4,7 +4,7 @@
 // Vorrat einen Status: 'da', 'wenig' oder nichts (= fehlt). `inhalt` sagt, wie
 // viel g oder ml in einer gezählten Einheit stecken.
 
-export const VERSION = 3;
+export const VERSION = 4;
 const GANZE = ['Stück', 'Packung', 'Dose']; // nur ganz kaufbar
 
 export function neuerZustand(daten) {
@@ -20,6 +20,7 @@ export function neuerZustand(daten) {
   for (const rezept of zustand.rezepte) {
     if (rezept.art === 'regelmaessig') zustand.plan[rezept.id] = rezept.proWoche;
   }
+  zustand.aufgaben = standardAufgaben(daten);
   return zustand;
 }
 
@@ -198,12 +199,30 @@ export function mengenText(zutat, menge) {
 }
 
 /** Hebt gespeicherte Daten auf den aktuellen Stand, ohne Vorrat und Plan zu verlieren. */
-export function migrieren(alt) {
+export function migrieren(alt, daten) {
   if (alt.version >= VERSION) return alt;
   const z = structuredClone(alt);
   if (z.version < 2) aufVersion2(z);
-  aufVersion3(z);
+  if (z.version < 3) aufVersion3(z);
+  aufVersion4(z, daten);
   return z;
+}
+
+/** Raclette und Haushaltsaufgaben. */
+function aufVersion4(z, daten) {
+  const rezept = structuredClone(daten.rezepte.find((r) => r.id === 'raclette'));
+  if (!z.rezepte.some((r) => r.name.toLowerCase() === 'raclette')) {
+    for (const zeile of rezept.zutaten) {
+      const neu = daten.zutaten[zeile.zutat];
+      const vorhanden = Object.keys(z.zutaten)
+        .find((k) => k === zeile.zutat || z.zutaten[k].name.toLowerCase() === neu.name.toLowerCase());
+      if (vorhanden) zeile.zutat = vorhanden;
+      else z.zutaten[zeile.zutat] = structuredClone(neu);
+    }
+    z.rezepte.push(rezept);
+  }
+  z.aufgaben = standardAufgaben(daten);
+  z.version = 4;
 }
 
 /** Kalender statt Zähler: Bereits geplante Gerichte landen ab Montag abends. */
@@ -258,4 +277,58 @@ function aufVersion2(z) {
   }
   z.abgehakt = {}; // gemerkte Mengen wären noch in den alten Einheiten
   z.version = 2;
+}
+
+// ---------- Aufgaben ----------
+// Wiederkehrend: { id, name, einmalig: false, tage: [0–6], erledigt: [Datum] }
+// Einmalig:      { id, name, einmalig: true, datum: '' | Datum, erledigt: bool }
+// Datum ist immer 'JJJJ-MM-TT' in Ortszeit.
+
+const standardAufgaben = (daten) => daten.aufgaben.map((name, nr) => (
+  { id: `aufgabe-${nr}`, name, einmalig: false, tage: [], erledigt: [] }));
+
+export function isoDatum(d) {
+  const zwei = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
+}
+
+/** 0 = Montag. */
+export const wochentag = (datum) => (new Date(`${datum}T12:00`).getDay() + 6) % 7;
+
+/** Das Datum eines Wochentags in der Woche von `heute`. */
+export function datumInWoche(heute, tag) {
+  const d = new Date(`${heute}T12:00`);
+  d.setDate(d.getDate() - wochentag(heute) + tag);
+  return isoDatum(d);
+}
+
+export function aufgabenAm(zustand, datum) {
+  return zustand.aufgaben.filter((a) => (a.einmalig ? a.datum === datum : a.tage.includes(wochentag(datum))));
+}
+
+export const istErledigt = (aufgabe, datum) => (
+  aufgabe.einmalig ? aufgabe.erledigt : aufgabe.erledigt.includes(datum));
+
+/** Hakt ab oder nimmt den Haken zurück. Wiederkehrendes ist nächste Woche wieder offen. */
+export function abhaken(aufgabe, datum) {
+  if (aufgabe.einmalig) aufgabe.erledigt = !aufgabe.erledigt;
+  else if (aufgabe.erledigt.includes(datum)) aufgabe.erledigt = aufgabe.erledigt.filter((d) => d !== datum);
+  else aufgabe.erledigt = [...aufgabe.erledigt, datum].slice(-30);
+}
+
+/** Legt eine Aufgabe auf einen Wochentag; `von` ist der bisherige beim Verschieben. */
+export function aufgabeLegen(aufgabe, tag, heute, von) {
+  if (aufgabe.einmalig) aufgabe.datum = datumInWoche(heute, tag);
+  else aufgabe.tage = [...new Set([...aufgabe.tage.filter((t) => t !== von), tag])].sort();
+}
+
+export function aufgabeVomTag(aufgabe, tag) {
+  if (aufgabe.einmalig) aufgabe.datum = '';
+  else aufgabe.tage = aufgabe.tage.filter((t) => t !== tag);
+}
+
+/** Heute fällig, dazu überfällige einmalige Aufgaben. */
+export function heuteFaellig(zustand, heute) {
+  const ueberfaellig = zustand.aufgaben.filter((a) => a.einmalig && !a.erledigt && a.datum && a.datum < heute);
+  return [...ueberfaellig, ...aufgabenAm(zustand, heute)];
 }

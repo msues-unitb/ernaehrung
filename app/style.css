@@ -64,3 +64,10 @@ nav button { flex: 1; border: 0; padding: 8px 2px; }
 .artikelform select { flex: 1; }
 button.weg { padding: 0 10px; }
 .chip.verwandt { outline: 2px solid var(--akzent); outline-offset: -2px; }
+nav button { font-size: .85rem; min-width: 0; }
+.woche { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 4px; padding: 8px; align-items: center; }
+.woche .heute { color: var(--akzent); text-decoration: underline; }
+.feld-zeit.reihe { flex-direction: row; flex-wrap: wrap; }
+.haken { display: flex; align-items: center; gap: 10px; }
+input[type=date] { width: 9.5em; }
+.artikelform input[type=date] { flex: 1 1 100%; width: auto; }

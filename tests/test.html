@@ -97,12 +97,30 @@
     rezepte: [{ id: 'w', name: 'W', art: 'gericht', zutaten: [{ zutat: 'hummus', menge: null, einheit: null }] }],
     plan: { w: 2 }, vorrat: { brokkoli: 600, beeren: 250, hummus: true, zimt: true }, abgehakt: { brokkoli: 200 },
   };
-  const neu = L.migrieren(alt);
+  const neu = L.migrieren(alt, daten);
   gleich('Umstellung: Vorrat bleibt', neu.vorrat, { brokkoli: 1.5, beeren: 'da', hummus: 1, zimt: 'da' });
   gleich('Umstellung: Plan landet im Kalender', neu.kalender.map((e) => [e.rezept, e.tag, e.zeit]), [['w', 0, 2], ['w', 1, 2]]);
   gleich('Umstellung: Hummus bekommt Menge', neu.rezepte[0].zutaten[0].menge, 1);
   gleich('Umstellung: Öl ergänzt', neu.zutaten.sonnenblumenoel.immer, true);
-  gleich('Umstellung läuft nur einmal', L.migrieren(neu), neu);
+  gleich('Umstellung läuft nur einmal', L.migrieren(neu, daten), neu);
+
+  gleich('Umstellung: Raclette ergänzt', [neu.rezepte.at(-1).id, neu.zutaten.champignons.name], ['raclette', 'Champignons']);
+  gleich('Umstellung: Hummus nicht doppelt', Object.values(neu.zutaten).filter((i) => i.name === 'Hummus').length, 1);
+  gleich('Umstellung: Aufgaben ergänzt', neu.aufgaben.length, 12);
+
+  z = leer();
+  const saugen = z.aufgaben[0];
+  L.aufgabeLegen(saugen, 1, '2026-12-29');
+  gleich('Wiederkehrend auch nächste Woche', L.aufgabenAm(z, '2027-01-05').map((x) => x.name), ['Saugen']);
+  L.abhaken(saugen, '2026-12-29');
+  gleich('Haken gilt nur für diese Woche', [L.istErledigt(saugen, '2026-12-29'), L.istErledigt(saugen, '2027-01-05')], [true, false]);
+  L.aufgabeLegen(saugen, 3, '2026-12-29', 1);
+  gleich('Verschieben', saugen.tage, [3]);
+  z.aufgaben.push({ id: 'amt', name: 'Amt', einmalig: true, datum: '', erledigt: false });
+  const amt = z.aufgaben.at(-1);
+  L.aufgabeLegen(amt, 4, '2026-12-29');
+  gleich('Einmalig bekommt Datum, auch über den Jahreswechsel', amt.datum, '2027-01-01');
+  gleich('Überfälliges steht unter Heute', L.heuteFaellig(z, '2027-01-04').map((x) => x.name), ['Amt']);
 
   const ids = daten.rezepte.flatMap((r) => r.zutaten.map((zz) => zz.zutat));
   gleich('Alle Zutaten sind definiert', ids.filter((id) => !daten.zutaten[id]), []);

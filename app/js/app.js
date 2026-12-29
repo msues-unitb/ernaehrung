@@ -6,12 +6,13 @@ const KATEGORIEN = ['Obst & Gemüse', 'Kühlregal', 'Tiefkühl', 'Konserven & Gl
 const ARTIKEL_KATEGORIEN = ['Zwischendurch', 'Tee & Getränke', 'Drogerie & Kosmetik', 'Haushalt', 'Vorratsschrank', 'Sonstiges'];
 const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const ZEITEN = ['morgens', 'mittags', 'abends'];
-const TITEL = { einkauf: 'Einkauf', planen: 'Planen', vorrat: 'Vorrat', rezepte: 'Rezepte' };
+const TITEL = { einkauf: 'Einkauf', planen: 'Planen', vorrat: 'Vorrat', rezepte: 'Rezepte', aufgaben: 'Aufgaben' };
 
 let zustand;
 let tab = 'einkauf';
 let bearbeitet = null; // Rezept-ID, 'neu' oder null
 let gewaehlt = null; // { rezept }, { eintrag } oder { weitere }: angetippt im Kalender
+let standard; // Inhalt von data/rezepte.json
 let uebertragung = null; // am PC gespeicherter Vorrat, falls vorhanden
 
 const inhalt = document.getElementById('inhalt');
@@ -143,6 +144,12 @@ function ansichtPlanen() {
 /** Legt das Gewählte bzw. Gezogene in ein Feld des Kalenders. */
 function ablegen(was, tag, zeit) {
   aendern(() => {
+    if (was.aufgabe) {
+      const aufgabe = zustand.aufgaben.find((x) => x.id === was.aufgabe);
+      L.aufgabeLegen(aufgabe, tag, heute(), was.von);
+      gewaehlt = null;
+      return;
+    }
     if (was.weitere) {
       L.weitereMahlzeit(zustand, was.weitere, tag, zeit); // bleibt aktiv für weitere Felder
       return;
@@ -195,13 +202,13 @@ function ziehbar(knopf, was) {
   knopf.addEventListener('pointerup', (e) => {
     const ziel = schatten && zielUnter(e);
     beenden();
-    if (ziel) ablegen(was, Number(ziel.dataset.tag), Number(ziel.dataset.zeit));
+    if (ziel) ablegen(was, Number(ziel.dataset.tag), Number(ziel.dataset.zeit ?? 0));
   });
   knopf.addEventListener('pointercancel', beenden);
   knopf.addEventListener('click', (e) => {
     e.stopPropagation();
     if (gezogen) return;
-    const schonGewaehlt = gewaehlt && gewaehlt.rezept === was.rezept && gewaehlt.eintrag === was.eintrag;
+    const schonGewaehlt = gewaehlt && ['rezept', 'eintrag', 'aufgabe', 'von'].every((k) => gewaehlt[k] === was[k]);
     gewaehlt = schonGewaehlt ? null : was;
     zeichnen();
   });
@@ -376,6 +383,123 @@ function vorratsZeile(zutat) {
   );
 }
 
+// ---------- Aufgaben ----------
+
+const heute = () => L.isoDatum(new Date());
+const kurzDatum = (datum) => new Date(`${datum}T12:00`)
+  .toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+
+function hakenZeile(aufgabe, datum, zusatz, ...rechts) {
+  const fertig = L.istErledigt(aufgabe, datum);
+  return el('div', { className: `zeile${fertig ? ' erledigt' : ''}` },
+    el('label', { className: 'haupt haken' },
+      el('input', { type: 'checkbox', checked: fertig, onchange: () => aendern(() => L.abhaken(aufgabe, datum)) }),
+      el('span', {}, el('strong', {}, aufgabe.name), zusatz && el('span', { className: 'klein' }, zusatz)),
+    ),
+    rechts,
+  );
+}
+
+function ansichtAufgaben() {
+  const jetzt = heute();
+  const faellig = L.heuteFaellig(zustand, jetzt);
+  const einmalige = zustand.aufgaben.filter((a) => a.einmalig)
+    .sort((a, b) => a.erledigt - b.erledigt || (a.datum || '9').localeCompare(b.datum || '9'));
+  const loeschen = (aufgabe) => el('button', {
+    className: 'weg',
+    'aria-label': `${aufgabe.name} löschen`,
+    onclick: () => mitRueckgaengig(`${aufgabe.name} gelöscht`, () => {
+      zustand.aufgaben = zustand.aufgaben.filter((x) => x.id !== aufgabe.id);
+      gewaehlt = null;
+    }),
+  }, '×');
+
+  const vorlage = (a) => ziehbar(el('button', {
+    className: `chip${a.einmalig ? ' regelmaessig' : ''}${gewaehlt?.aufgabe === a.id && gewaehlt.von === undefined ? ' an' : ''}`,
+  }, a.name), { aufgabe: a.id });
+
+  const eintrag = (a, tag, datum) => ziehbar(el('button', {
+    className: `chip${a.einmalig ? ' regelmaessig' : ''}${L.istErledigt(a, datum) ? ' fertig' : ''}`
+      + `${gewaehlt?.aufgabe === a.id && gewaehlt.von === tag ? ' an' : ''}`,
+  }, a.name), { aufgabe: a.id, von: tag });
+
+  const woche = el('div', { className: 'karte woche' }, TAGE.flatMap((name, tag) => {
+    const datum = L.datumInWoche(jetzt, tag);
+    return [
+      el('strong', { className: datum === jetzt ? 'heute' : '' }, name),
+      el('div', {
+        className: 'feld-zeit reihe',
+        'data-tag': String(tag),
+        'aria-label': `Aufgaben ${name}`,
+        onclick: () => { if (gewaehlt?.aufgabe) ablegen(gewaehlt, tag); },
+      }, L.aufgabenAm(zustand, datum).map((a) => eintrag(a, tag, datum))),
+    ];
+  }));
+
+  const teile = [
+    el('h2', {}, 'Heute'),
+    faellig.length
+      ? el('div', { className: 'karte' }, faellig.map((a) => hakenZeile(a, a.einmalig ? a.datum : jetzt,
+        a.einmalig && a.datum < jetzt ? `überfällig seit ${kurzDatum(a.datum)}` : null)))
+      : el('p', { className: 'klein' }, 'Für heute ist nichts eingeplant.'),
+    el('h2', {}, 'Diese Woche'),
+    el('div', { className: 'vorlagen' }, zustand.aufgaben.filter((a) => !a.einmalig || !a.erledigt).map(vorlage)),
+    el('p', { className: 'klein' }, gewaehlt?.aufgabe ? 'Jetzt einen Tag antippen.' : 'Auf einen Tag ziehen, oder antippen und dann den Tag antippen.'),
+    woche,
+  ];
+
+  const gewaehlte = gewaehlt?.von !== undefined && zustand.aufgaben.find((a) => a.id === gewaehlt.aufgabe);
+  if (gewaehlte) {
+    const tag = gewaehlt.von;
+    const datum = L.datumInWoche(jetzt, tag);
+    teile.push(el('div', { className: 'knoepfe' },
+      el('strong', { className: 'ganz' }, `${gewaehlte.name}, ${TAGE[tag]}`),
+      el('button', {
+        className: 'haupt-knopf',
+        onclick: () => aendern(() => { L.abhaken(gewaehlte, datum); gewaehlt = null; }),
+      }, L.istErledigt(gewaehlte, datum) ? 'Doch offen' : 'Erledigt'),
+      el('button', {
+        onclick: () => aendern(() => { L.aufgabeVomTag(gewaehlte, tag); gewaehlt = null; }),
+      }, 'Vom Tag entfernen'),
+      !gewaehlte.einmalig && loeschen(gewaehlte),
+    ));
+  }
+
+  teile.push(
+    el('h2', {}, 'Einmalig'),
+    einmalige.length > 0 && el('div', { className: 'karte' }, einmalige.map((a) => hakenZeile(a, a.datum, null,
+      el('input', {
+        type: 'date', value: a.datum, 'aria-label': `Datum ${a.name}`,
+        onchange: (e) => aendern(() => { a.datum = e.target.value; }),
+      }),
+      loeschen(a),
+    ))),
+    aufgabenFormular(),
+  );
+  return teile.filter(Boolean);
+}
+
+function aufgabenFormular() {
+  const name = el('input', { placeholder: 'Neue Aufgabe', required: true, 'aria-label': 'Name der Aufgabe' });
+  const art = auswahl([['einmalig', 'Einmalig'], ['wieder', 'Wiederkehrend']], 'einmalig', { 'aria-label': 'Art' });
+  const datum = el('input', { type: 'date', 'aria-label': 'Datum (nur einmalig)' });
+  return el('form', {
+    className: 'artikelform',
+    onsubmit: (e) => {
+      e.preventDefault();
+      const text = name.value.trim();
+      if (!text) return;
+      const einmalig = art.value === 'einmalig';
+      aendern(() => zustand.aufgaben.push({
+        id: crypto.randomUUID(),
+        name: text,
+        einmalig,
+        ...(einmalig ? { datum: datum.value, erledigt: false } : { tage: [], erledigt: [] }),
+      }));
+    },
+  }, name, art, datum, el('button', { type: 'submit', className: 'haupt-knopf' }, 'Hinzufügen'));
+}
+
 // ---------- Rezepte ----------
 
 function ansichtRezepte() {
@@ -507,7 +631,7 @@ async function importieren(e) {
   try {
     const neu = JSON.parse(await datei.text());
     pruefen(neu);
-    mitRueckgaengig('Daten importiert', () => { zustand = L.migrieren(neu); });
+    mitRueckgaengig('Daten importiert', () => { zustand = L.migrieren(neu, standard); });
   } catch {
     melden('Diese Datei ist keine gültige Sicherung.');
   }
@@ -516,7 +640,8 @@ async function importieren(e) {
 /** Wirft, wenn die Daten nicht zur App passen. */
 function pruefen(z) {
   const objekt = (o) => o && typeof o === 'object' && !Array.isArray(o);
-  const ok = [1, 2, L.VERSION].includes(z?.version) && (z.version < 3 || Array.isArray(z.kalender)) && objekt(z.zutaten) && objekt(z.plan) && objekt(z.vorrat) && objekt(z.abgehakt)
+  const ok = z?.version >= 1 && z.version <= L.VERSION && (z.version < 3 || Array.isArray(z.kalender))
+    && (z.version < 4 || Array.isArray(z.aufgaben)) && objekt(z.zutaten) && objekt(z.plan) && objekt(z.vorrat) && objekt(z.abgehakt)
     && Object.values(z.zutaten).every((i) => typeof i.name === 'string' && typeof i.kategorie === 'string')
     && Array.isArray(z.rezepte)
     && z.rezepte.every((r) => typeof r.name === 'string' && r.zutaten.every((i) => z.zutaten[i.zutat]));
@@ -526,7 +651,9 @@ function pruefen(z) {
 // ---------- Start ----------
 
 function zeichnen() {
-  const ansichten = { einkauf: ansichtEinkauf, planen: ansichtPlanen, vorrat: ansichtVorrat, rezepte: ansichtRezepte };
+  const ansichten = {
+    einkauf: ansichtEinkauf, planen: ansichtPlanen, vorrat: ansichtVorrat, rezepte: ansichtRezepte, aufgaben: ansichtAufgaben,
+  };
   document.getElementById('titel').textContent = TITEL[tab];
   // Aufgeklappte Rezepte und Scrollposition über das Neuzeichnen retten.
   const scroll = window.scrollY;
@@ -538,14 +665,10 @@ function zeichnen() {
 }
 
 async function start() {
+  standard = await (await fetch('data/rezepte.json')).json();
   const gespeichert = localStorage.getItem(SCHLUESSEL);
-  if (gespeichert) {
-    zustand = L.migrieren(JSON.parse(gespeichert));
-    speichern();
-  } else {
-    zustand = L.neuerZustand(await (await fetch('data/rezepte.json')).json());
-    speichern();
-  }
+  zustand = gespeichert ? L.migrieren(JSON.parse(gespeichert), standard) : L.neuerZustand(standard);
+  speichern();
   for (const knopf of document.querySelectorAll('nav button')) {
     knopf.addEventListener('click', () => {
       tab = knopf.dataset.tab;
