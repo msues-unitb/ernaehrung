@@ -2,12 +2,16 @@ import * as L from './logic.js';
 
 const SCHLUESSEL = 'einkauf-app';
 const EINHEITEN = ['', 'g', 'ml', 'Stück', 'Dose', 'Packung', 'TL', 'EL'];
-const KATEGORIEN = ['Obst & Gemüse', 'Kühlregal', 'Tiefkühl', 'Konserven & Gläser', 'Brot & Nudeln', 'Vorratsschrank', 'Sonstiges'];
+const KATEGORIEN = ['Obst & Gemüse', 'Kühlregal', 'Tiefkühl', 'Konserven & Gläser', 'Brot & Nudeln', 'Vorratsschrank', 'Zwischendurch', 'Tee & Getränke', 'Drogerie & Kosmetik', 'Haushalt', 'Sonstiges'];
+const ARTIKEL_KATEGORIEN = ['Zwischendurch', 'Tee & Getränke', 'Drogerie & Kosmetik', 'Haushalt', 'Vorratsschrank', 'Sonstiges'];
+const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const ZEITEN = ['morgens', 'mittags', 'abends'];
 const TITEL = { einkauf: 'Einkauf', planen: 'Planen', vorrat: 'Vorrat', rezepte: 'Rezepte' };
 
 let zustand;
 let tab = 'einkauf';
 let bearbeitet = null; // Rezept-ID, 'neu' oder null
+let gewaehlt = null; // { rezept } oder { eintrag }: angetippt im Kalender
 
 const inhalt = document.getElementById('inhalt');
 
@@ -116,24 +120,158 @@ function einkaufsZeile(posten) {
 // ---------- Planen ----------
 
 function ansichtPlanen() {
-  const gruppe = (art, titel) => [
-    el('h2', {}, titel),
-    el('div', { className: 'karte' }, zustand.rezepte.filter((r) => r.art === art).map(planZeile)),
+  return [
+    ...kalenderAnsicht(),
+    el('h2', {}, 'Zwischendurch (pro Woche)'),
+    el('div', { className: 'karte' },
+      zustand.rezepte.filter((r) => r.art === 'regelmaessig').map(wochenZeile),
+      artikelListe().filter((z) => z.kategorie === 'Zwischendurch').map(vorratsZeile),
+    ),
+    artikelFormular('Zwischendurch'),
   ];
-  return [...gruppe('gericht', 'Gerichte'), ...gruppe('regelmaessig', 'Zwischendurch (pro Woche)')];
 }
 
-function planZeile(rezept) {
+/** Legt das Gewählte bzw. Gezogene in ein Feld des Kalenders. */
+function ablegen(was, tag, zeit) {
+  aendern(() => {
+    if (was.rezept) L.einplanen(zustand, was.rezept, tag, zeit);
+    else Object.assign(zustand.kalender.find((e) => e.id === was.eintrag) ?? {}, { tag, zeit });
+    gewaehlt = null;
+  });
+}
+
+/**
+ * Macht einen Knopf antippbar und ziehbar. Eigene Pointer-Events, weil das
+ * HTML-Drag-and-Drop auf Android nicht mit dem Finger funktioniert.
+ */
+function ziehbar(knopf, was) {
+  let start = null;
+  let schatten = null;
+  let gezogen = false;
+  const zielUnter = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-tag]');
+  const markieren = (ziel) => {
+    for (const feld of document.querySelectorAll('[data-tag]')) feld.classList.toggle('ziel', feld === ziel);
+  };
+  const beenden = () => {
+    schatten?.remove();
+    schatten = null;
+    start = null;
+    markieren(null);
+  };
+  knopf.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    start = { x: e.clientX, y: e.clientY };
+    gezogen = false;
+    knopf.setPointerCapture(e.pointerId);
+  });
+  knopf.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    if (!schatten) {
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8) return;
+      gezogen = true;
+      schatten = el('div', { className: 'schatten' }, knopf.textContent);
+      document.body.append(schatten);
+    }
+    schatten.style.left = `${e.clientX}px`;
+    schatten.style.top = `${e.clientY}px`;
+    // Am Rand mitscrollen, falls der Kalender nicht ganz sichtbar ist.
+    if (e.clientY < 60) window.scrollBy(0, -12);
+    else if (e.clientY > window.innerHeight - 110) window.scrollBy(0, 12);
+    markieren(zielUnter(e));
+  });
+  knopf.addEventListener('pointerup', (e) => {
+    const ziel = schatten && zielUnter(e);
+    beenden();
+    if (ziel) ablegen(was, Number(ziel.dataset.tag), Number(ziel.dataset.zeit));
+  });
+  knopf.addEventListener('pointercancel', beenden);
+  knopf.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (gezogen) return;
+    const schonGewaehlt = gewaehlt && gewaehlt.rezept === was.rezept && gewaehlt.eintrag === was.eintrag;
+    gewaehlt = schonGewaehlt ? null : was;
+    zeichnen();
+  });
+  return knopf;
+}
+
+function kalenderAnsicht() {
+  const rezeptVon = (id) => zustand.rezepte.find((r) => r.id === id);
+  const heute = (new Date().getDay() + 6) % 7;
+
+  const vorlagen = el('div', { className: 'vorlagen' }, zustand.rezepte.map((r) => ziehbar(el('button', {
+    className: `chip ${r.art}${gewaehlt?.rezept === r.id ? ' an' : ''}`,
+  }, r.name), { rezept: r.id })));
+
+  const eintragKnopf = (e) => ziehbar(el('button', {
+    className: `chip ${rezeptVon(e.rezept).art}${gewaehlt?.eintrag === e.id ? ' an' : ''}${e.erledigt ? ' fertig' : ''}`,
+  }, `${rezeptVon(e.rezept).name}${e.reste ? ' (Reste)' : ''}`), { eintrag: e.id });
+
+  const raster = el('div', { className: 'karte kalender' },
+    el('span'),
+    ZEITEN.map((z) => el('span', { className: 'kopf' }, z)),
+    TAGE.flatMap((name, tag) => [
+      el('strong', { className: tag === heute ? 'heute' : '' }, name),
+      ...ZEITEN.map((zeitName, zeit) => el('div', {
+        className: 'feld-zeit',
+        'data-tag': String(tag),
+        'data-zeit': String(zeit),
+        'aria-label': `${name} ${zeitName}`,
+        onclick: () => { if (gewaehlt) ablegen(gewaehlt, tag, zeit); },
+      }, zustand.kalender.filter((e) => e.tag === tag && e.zeit === zeit).map(eintragKnopf))),
+    ]),
+  );
+
+  const teile = [
+    vorlagen,
+    el('p', { className: 'klein' }, gewaehlt ? 'Jetzt ein Feld im Kalender antippen.' : 'In ein Feld ziehen, oder antippen und dann das Feld antippen.'),
+    raster,
+  ];
+
+  const eintrag = zustand.kalender.find((e) => e.id === gewaehlt?.eintrag);
+  if (eintrag) {
+    const name = rezeptVon(eintrag.rezept).name;
+    teile.push(el('div', { className: 'knoepfe' },
+      el('strong', { className: 'ganz' }, `${name}, ${TAGE[eintrag.tag]} ${ZEITEN[eintrag.zeit]}`),
+      !eintrag.erledigt && el('button', {
+        className: 'haupt-knopf',
+        onclick: () => mitRueckgaengig(eintrag.reste ? `${name} abgehakt` : `${name}: Zutaten abgezogen`, () => {
+          L.eintragKochen(zustand, eintrag.id);
+          gewaehlt = null;
+        }),
+      }, 'Gekocht'),
+      !eintrag.erledigt && el('button', {
+        className: eintrag.reste ? 'an' : '',
+        'aria-pressed': String(eintrag.reste),
+        onclick: () => aendern(() => { eintrag.reste = !eintrag.reste; }),
+      }, 'Reste (nichts einkaufen)'),
+      el('button', {
+        onclick: () => aendern(() => {
+          zustand.kalender = zustand.kalender.filter((e) => e.id !== eintrag.id);
+          gewaehlt = null;
+        }),
+      }, 'Entfernen'),
+    ));
+  }
+  if (zustand.kalender.length) {
+    teile.push(el('button', {
+      className: 'breit',
+      onclick: () => mitRueckgaengig('Woche geleert', () => { zustand.kalender = []; gewaehlt = null; }),
+    }, 'Woche leeren'));
+  }
+  return teile;
+}
+
+function wochenZeile(rezept) {
   const anzahl = zustand.plan[rezept.id] || 0;
   const setzen = (n) => aendern(() => { zustand.plan[rezept.id] = Math.max(0, n); });
   return el('div', { className: 'zeile' },
     el('div', { className: 'haupt' },
       el('strong', {}, rezept.name),
-      rezept.portionen && el('span', { className: 'klein' }, `${rezept.portionen} Portionen je Mal`),
       el('div', { className: 'knoepfe' },
         el('button', {
           onclick: () => mitRueckgaengig(`${rezept.name}: Zutaten abgezogen`, () => L.kochen(zustand, rezept.id)),
-        }, rezept.art === 'gericht' ? 'Gekocht' : 'Gemacht'),
+        }, 'Gemacht'),
       ),
     ),
     el('div', { className: 'zaehler' },
@@ -146,14 +284,49 @@ function planZeile(rezept) {
 
 // ---------- Vorrat ----------
 
+const artikelListe = () => Object.entries(zustand.zutaten)
+  .map(([id, z]) => ({ id, ...z }))
+  .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+
 function ansichtVorrat() {
-  const zutaten = Object.entries(zustand.zutaten)
-    .map(([id, z]) => ({ id, ...z }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  return nachKategorie(zutaten).flatMap(([kategorie, eintraege]) => [
-    el('h2', {}, kategorie),
-    el('div', { className: 'karte' }, eintraege.map(vorratsZeile)),
-  ]);
+  return [
+    artikelFormular('Tee & Getränke'),
+    ...nachKategorie(artikelListe()).flatMap(([kategorie, eintraege]) => [
+      el('h2', {}, kategorie),
+      el('div', { className: 'karte' }, eintraege.map(vorratsZeile)),
+    ]),
+  ];
+}
+
+/** Artikel ohne Rezept, z. B. Knabberzeug, Tee oder Kosmetik. */
+function artikelFormular(vorauswahl) {
+  const name = el('input', { placeholder: 'Neuer Artikel', required: true, 'aria-label': 'Name des Artikels' });
+  const kategorie = auswahl(ARTIKEL_KATEGORIEN.map((k) => [k, k]), vorauswahl, { 'aria-label': 'Kategorie' });
+  return el('form', {
+    className: 'artikelform',
+    onsubmit: (e) => {
+      e.preventDefault();
+      const text = name.value.trim();
+      if (!text) return;
+      if (Object.values(zustand.zutaten).some((z) => z.name.toLowerCase() === text.toLowerCase())) {
+        melden(`${text} gibt es schon.`);
+        return;
+      }
+      aendern(() => {
+        const id = crypto.randomUUID();
+        zustand.zutaten[id] = { name: text, einheit: null, kategorie: kategorie.value, immer: true, eigen: true };
+        zustand.vorrat[id] = 'da';
+      });
+    },
+  }, name, kategorie, el('button', { type: 'submit', className: 'haupt-knopf' }, 'Hinzufügen'));
+}
+
+function artikelLoeschen(artikel) {
+  mitRueckgaengig(`${artikel.name} gelöscht`, () => {
+    delete zustand.zutaten[artikel.id];
+    delete zustand.vorrat[artikel.id];
+    delete zustand.abgehakt[artikel.id];
+  });
 }
 
 function vorratsZeile(zutat) {
@@ -178,7 +351,13 @@ function vorratsZeile(zutat) {
             else delete zustand.vorrat[zutat.id];
           }),
         }, text)));
-  return el('div', { className: 'zeile' }, el('span', { className: 'haupt' }, zutat.name), feld);
+  const loeschbar = zutat.eigen
+    && !zustand.rezepte.some((r) => r.zutaten.some((z) => z.zutat === zutat.id));
+  return el('div', { className: 'zeile' },
+    el('span', { className: 'haupt' }, zutat.name),
+    feld,
+    loeschbar && el('button', { className: 'weg', 'aria-label': `${zutat.name} löschen`, onclick: () => artikelLoeschen(zutat) }, '×'),
+  );
 }
 
 // ---------- Rezepte ----------
@@ -197,6 +376,7 @@ function ansichtRezepte() {
           onclick: () => mitRueckgaengig(`${rezept.name} gelöscht`, () => {
             zustand.rezepte = zustand.rezepte.filter((r) => r.id !== rezept.id);
             delete zustand.plan[rezept.id];
+            zustand.kalender = zustand.kalender.filter((e) => e.rezept !== rezept.id);
           }),
         }, 'Löschen'),
       ),
@@ -318,7 +498,7 @@ async function importieren(e) {
 /** Wirft, wenn die Daten nicht zur App passen. */
 function pruefen(z) {
   const objekt = (o) => o && typeof o === 'object' && !Array.isArray(o);
-  const ok = [1, L.VERSION].includes(z?.version) && objekt(z.zutaten) && objekt(z.plan) && objekt(z.vorrat) && objekt(z.abgehakt)
+  const ok = [1, 2, L.VERSION].includes(z?.version) && (z.version < 3 || Array.isArray(z.kalender)) && objekt(z.zutaten) && objekt(z.plan) && objekt(z.vorrat) && objekt(z.abgehakt)
     && Object.values(z.zutaten).every((i) => typeof i.name === 'string' && typeof i.kategorie === 'string')
     && Array.isArray(z.rezepte)
     && z.rezepte.every((r) => typeof r.name === 'string' && r.zutaten.every((i) => z.zutaten[i.zutat]));
@@ -352,6 +532,7 @@ async function start() {
     knopf.addEventListener('click', () => {
       tab = knopf.dataset.tab;
       bearbeitet = null;
+      gewaehlt = null;
       window.scrollTo(0, 0);
       zeichnen();
     });

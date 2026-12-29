@@ -4,7 +4,7 @@
 // Vorrat einen Status: 'da', 'wenig' oder nichts (= fehlt). `inhalt` sagt, wie
 // viel g oder ml in einer gezählten Einheit stecken.
 
-export const VERSION = 2;
+export const VERSION = 3;
 const GANZE = ['Stück', 'Packung', 'Dose']; // nur ganz kaufbar
 
 export function neuerZustand(daten) {
@@ -15,6 +15,7 @@ export function neuerZustand(daten) {
     plan: {},
     vorrat: {},
     abgehakt: {},
+    kalender: [], // { id, rezept, tag: 0–6, zeit: 0–2, reste, erledigt }
   };
   for (const rezept of zustand.rezepte) {
     if (rezept.art === 'regelmaessig') zustand.plan[rezept.id] = rezept.proWoche;
@@ -32,11 +33,34 @@ export function inBasisMenge(zutat, zeile) {
   return inhalt ? zeile.menge / inhalt : null;
 }
 
+/**
+ * Wie oft wird ein Rezept noch zubereitet? Gerichte zählen nur im Kalender,
+ * Zwischendurch-Rezepte mindestens so oft wie ihr Wochenbedarf.
+ */
+export function anzahlGeplant(zustand, rezept) {
+  const imKalender = zustand.kalender
+    .filter((e) => e.rezept === rezept.id && !e.reste && !e.erledigt).length;
+  if (rezept.art === 'gericht') return imKalender;
+  return Math.max(zustand.plan[rezept.id] || 0, imKalender);
+}
+
+export function einplanen(zustand, rezeptId, tag, zeit) {
+  zustand.kalender.push({ id: crypto.randomUUID(), rezept: rezeptId, tag, zeit, reste: false, erledigt: false });
+}
+
+/** Hakt einen Kalendereintrag ab. Reste verbrauchen keine Zutaten. */
+export function eintragKochen(zustand, eintragId) {
+  const eintrag = zustand.kalender.find((e) => e.id === eintragId);
+  if (!eintrag || eintrag.erledigt) return;
+  if (!eintrag.reste) kochen(zustand, eintrag.rezept);
+  eintrag.erledigt = true;
+}
+
 /** Summiert den Bedarf aller geplanten Rezepte je Zutat. */
 export function bedarf(zustand) {
   const summe = new Map();
   for (const rezept of zustand.rezepte) {
-    const anzahl = zustand.plan[rezept.id] || 0;
+    const anzahl = anzahlGeplant(zustand, rezept);
     if (anzahl <= 0) continue;
     for (const zeile of rezept.zutaten) {
       const zutat = zustand.zutaten[zeile.zutat];
@@ -106,10 +130,7 @@ export function einkaufUebernehmen(zustand) {
   zustand.abgehakt = {};
 }
 
-/**
- * Zieht ein gekochtes Rezept vom Vorrat ab. Gerichte verschwinden aus dem Plan,
- * regelmäßige Artikel bleiben als Wochenbedarf stehen.
- */
+/** Zieht die Zutaten eines zubereiteten Rezepts vom Vorrat ab. */
 export function kochen(zustand, rezeptId) {
   const rezept = zustand.rezepte.find((r) => r.id === rezeptId);
   for (const zeile of rezept.zutaten) {
@@ -117,7 +138,6 @@ export function kochen(zustand, rezeptId) {
     if (menge == null) continue;
     zustand.vorrat[zeile.zutat] = Math.max(0, runden((zustand.vorrat[zeile.zutat] || 0) - menge));
   }
-  if (rezept.art === 'gericht' && zustand.plan[rezeptId] > 0) zustand.plan[rezeptId] -= 1;
 }
 
 export function zahl(wert) {
@@ -134,6 +154,24 @@ export function mengenText(zutat, menge) {
 export function migrieren(alt) {
   if (alt.version >= VERSION) return alt;
   const z = structuredClone(alt);
+  if (z.version < 2) aufVersion2(z);
+  aufVersion3(z);
+  return z;
+}
+
+/** Kalender statt Zähler: Bereits geplante Gerichte landen ab Montag abends. */
+function aufVersion3(z) {
+  z.kalender = [];
+  let tag = 0;
+  for (const rezept of z.rezepte.filter((r) => r.art === 'gericht')) {
+    for (let nr = 0; nr < (z.plan[rezept.id] || 0); nr++) einplanen(z, rezept.id, tag++ % 7, 2);
+    delete z.plan[rezept.id];
+  }
+  z.version = 3;
+}
+
+/** Stück und Packungen, drei Status, Sonnenblumenöl. */
+function aufVersion2(z) {
   const gezaehlt = {
     brokkoli: { einheit: 'Stück', inhalt: { g: 400 } },
     moehren: { einheit: 'Stück', inhalt: { g: 100 } },
@@ -172,6 +210,5 @@ export function migrieren(alt) {
     }
   }
   z.abgehakt = {}; // gemerkte Mengen wären noch in den alten Einheiten
-  z.version = VERSION;
-  return z;
+  z.version = 2;
 }

@@ -28,22 +28,39 @@
   z.vorrat.chilipaste = 'wenig';
   gleich('Wenig: auf der Liste', posten(z, 'chilipaste')?.wenig, true);
 
-  z.plan = { udonnudeln: 1, 'seitan-pfanne': 1 };
+  L.einplanen(z, 'udonnudeln', 0, 2);
+  L.einplanen(z, 'seitan-pfanne', 1, 2);
   gleich('Brokkoli in Stück', posten(z, 'brokkoli').fehlt, 2);
   gleich('Möhren in Stück', posten(z, 'moehren').fehlt, 4);
   z.vorrat.brokkoli = 1.5;
   gleich('Genug da: nicht auf der Liste', posten(z, 'brokkoli'), undefined);
 
   z = leer();
-  z.plan = { pasta: 2 };
+  L.einplanen(z, 'pasta', 0, 2);
+  L.einplanen(z, 'pasta', 1, 1);
   z.abgehakt = { spinat: 500, pesto: 2, zimt: null };
   L.einkaufUebernehmen(z);
   gleich('Einkauf: Menge gebucht', [z.vorrat.spinat, z.vorrat.pesto], [500, 2]);
   gleich('Einkauf: Status gebucht', z.vorrat.zimt, 'da');
   L.kochen(z, 'pasta');
   gleich('Kochen zieht ab', [z.vorrat.spinat, z.vorrat.pesto], [300, 1]);
-  gleich('Kochen verringert Plan', z.plan.pasta, 1);
   gleich('Vorrat wird nie negativ', z.vorrat.raeuchertofu, 0);
+
+  z = leer();
+  L.einplanen(z, 'pasta', 0, 2);
+  L.einplanen(z, 'pasta', 1, 1);
+  z.kalender[1].reste = true;
+  gleich('Reste zählen nicht beim Einkauf', posten(z, 'vollkornnudeln').fehlt, 400);
+  z.vorrat.vollkornnudeln = 1000;
+  L.eintragKochen(z, z.kalender[0].id);
+  L.eintragKochen(z, z.kalender[0].id);
+  L.eintragKochen(z, z.kalender[1].id);
+  gleich('Eintrag zieht genau einmal ab, Reste gar nicht', z.vorrat.vollkornnudeln, 600);
+  gleich('Erledigtes wird nicht mehr eingekauft', posten(z, 'vollkornnudeln'), undefined);
+
+  z = leer();
+  for (let tag = 0; tag < 5; tag++) L.einplanen(z, 'bananenshake', tag, 0);
+  gleich('Kalender erhöht den Wochenbedarf erst darüber', L.anzahlGeplant(z, z.rezepte.find((r) => r.id === 'bananenshake')), 5);
 
   z = leer();
   L.kochen(z, 'bananenshake');
@@ -62,7 +79,7 @@
   };
   const neu = L.migrieren(alt);
   gleich('Umstellung: Vorrat bleibt', neu.vorrat, { brokkoli: 1.5, beeren: 'da', hummus: 1, zimt: 'da' });
-  gleich('Umstellung: Plan bleibt', neu.plan, { w: 2 });
+  gleich('Umstellung: Plan landet im Kalender', neu.kalender.map((e) => [e.rezept, e.tag, e.zeit]), [['w', 0, 2], ['w', 1, 2]]);
   gleich('Umstellung: Hummus bekommt Menge', neu.rezepte[0].zutaten[0].menge, 1);
   gleich('Umstellung: Öl ergänzt', neu.zutaten.sonnenblumenoel.immer, true);
   gleich('Umstellung läuft nur einmal', L.migrieren(neu), neu);
