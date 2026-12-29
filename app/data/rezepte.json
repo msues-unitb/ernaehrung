@@ -40,6 +40,10 @@
     "kartoffeln": { "name": "Kartoffeln / Süßkartoffeln", "einheit": "g", "kategorie": "Obst & Gemüse" },
     "sosse": { "name": "Soße", "einheit": "Packung", "kategorie": "Konserven & Gläser" },
     "gruene-bohnen": { "name": "Grüne Bohnen", "einheit": "Dose", "kategorie": "Konserven & Gläser" },
+    "kaese": { "name": "Käse", "einheit": "Packung", "kategorie": "Kühlregal" },
+    "vitamin-d": { "name": "Vitamin D", "einheit": null, "immer": true, "eigen": true, "kategorie": "Supplemente" },
+    "vitamin-b12": { "name": "Vitamin B12", "einheit": null, "immer": true, "eigen": true, "kategorie": "Supplemente" },
+    "omega-3": { "name": "Omega 3", "einheit": null, "immer": true, "eigen": true, "kategorie": "Supplemente" },
     "sesamoel": { "name": "Sesamöl", "einheit": null, "kategorie": "Vorratsschrank" }
   },
   "rezepte": [
@@ -97,7 +101,8 @@
         { "zutat": "kartoffeln", "menge": 300, "einheit": "g" },
         { "zutat": "sosse", "menge": 1, "einheit": "Packung" },
         { "zutat": "hummus", "menge": 1, "einheit": "Packung" },
-        { "zutat": "gruene-bohnen", "menge": 1, "einheit": "Dose" }
+        { "zutat": "gruene-bohnen", "menge": 1, "einheit": "Dose" },
+        { "zutat": "kaese", "menge": 1, "einheit": "Packung" }
       ]
     },
     {

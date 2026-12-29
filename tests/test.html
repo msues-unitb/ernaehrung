@@ -76,7 +76,7 @@
   const pc = await (await fetch('../app/data/uebertragung.json')).json();
   z = leer();
   L.uebertragungUebernehmen(z, pc);
-  gleich('PC-Datei: alle Einträge kommen an', Object.keys(z.vorrat).length, Object.keys(pc.vorrat).length);
+  gleich('PC-Datei: alle Einträge kommen an', Object.entries(pc.vorrat).filter(([id, w]) => z.vorrat[id] !== w), []);
 
   z = leer();
   for (let tag = 0; tag < 5; tag++) L.einplanen(z, 'bananenshake', tag, 0);
@@ -98,7 +98,7 @@
     plan: { w: 2 }, vorrat: { brokkoli: 600, beeren: 250, hummus: true, zimt: true }, abgehakt: { brokkoli: 200 },
   };
   const neu = L.migrieren(alt, daten);
-  gleich('Umstellung: Vorrat bleibt', neu.vorrat, { brokkoli: 1.5, beeren: 'da', hummus: 1, zimt: 'da' });
+  gleich('Umstellung: Vorrat bleibt', neu.vorrat, { brokkoli: 1.5, beeren: 'da', hummus: 1, zimt: 'da', 'vitamin-d': 'da', 'vitamin-b12': 'da', 'omega-3': 'da' });
   gleich('Umstellung: Plan landet im Kalender', neu.kalender.map((e) => [e.rezept, e.tag, e.zeit]), [['w', 0, 2], ['w', 1, 2]]);
   gleich('Umstellung: Hummus bekommt Menge', neu.rezepte[0].zutaten[0].menge, 1);
   gleich('Umstellung: Öl ergänzt', neu.zutaten.sonnenblumenoel.immer, true);
@@ -121,6 +121,18 @@
   L.aufgabeLegen(amt, 4, '2026-12-29');
   gleich('Einmalig bekommt Datum, auch über den Jahreswechsel', amt.datum, '2027-01-01');
   gleich('Überfälliges steht unter Heute', L.heuteFaellig(z, '2027-01-04').map((x) => x.name), ['Amt']);
+
+  const v4 = L.neuerZustand(daten);
+  v4.version = 4;
+  for (const id of ['kaese', 'vitamin-d', 'vitamin-b12', 'omega-3']) { delete v4.zutaten[id]; delete v4.vorrat[id]; }
+  const raclette = () => v4.rezepte.find((r) => r.id === 'raclette');
+  raclette().zutaten = raclette().zutaten.filter((zz) => zz.zutat !== 'kaese');
+  v4.aufgaben[0].tage = [2];
+  const v5 = L.migrieren(v4, daten);
+  gleich('Version 5: Käse im Raclette', v5.rezepte.find((r) => r.id === 'raclette').zutaten.at(-1).zutat, 'kaese');
+  gleich('Version 5: Supplemente da', [v5.vorrat['vitamin-d'], v5.zutaten['omega-3'].kategorie], ['da', 'Supplemente']);
+  gleich('Version 5: Aufgabenplan bleibt', v5.aufgaben[0].tage, [2]);
+  gleich('Neue Installation: Supplemente nicht auf der Liste', posten(leer(), 'vitamin-d'), undefined);
 
   const ids = daten.rezepte.flatMap((r) => r.zutaten.map((zz) => zz.zutat));
   gleich('Alle Zutaten sind definiert', ids.filter((id) => !daten.zutaten[id]), []);

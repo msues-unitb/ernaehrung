@@ -2,8 +2,8 @@ import * as L from './logic.js';
 
 const SCHLUESSEL = 'einkauf-app';
 const EINHEITEN = ['', 'g', 'ml', 'Stück', 'Dose', 'Packung', 'TL', 'EL'];
-const KATEGORIEN = ['Obst & Gemüse', 'Kühlregal', 'Tiefkühl', 'Konserven & Gläser', 'Brot & Nudeln', 'Vorratsschrank', 'Zwischendurch', 'Tee & Getränke', 'Drogerie & Kosmetik', 'Haushalt', 'Sonstiges'];
-const ARTIKEL_KATEGORIEN = ['Zwischendurch', 'Tee & Getränke', 'Drogerie & Kosmetik', 'Haushalt', 'Vorratsschrank', 'Sonstiges'];
+const KATEGORIEN = ['Obst & Gemüse', 'Kühlregal', 'Tiefkühl', 'Konserven & Gläser', 'Brot & Nudeln', 'Vorratsschrank', 'Zwischendurch', 'Tee & Getränke', 'Drogerie & Kosmetik', 'Supplemente', 'Haushalt', 'Sonstiges'];
+const ARTIKEL_KATEGORIEN = ['Zwischendurch', 'Tee & Getränke', 'Drogerie & Kosmetik', 'Supplemente', 'Haushalt', 'Vorratsschrank', 'Sonstiges'];
 const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const ZEITEN = ['morgens', 'mittags', 'abends'];
 const TITEL = { einkauf: 'Einkauf', planen: 'Planen', vorrat: 'Vorrat', rezepte: 'Rezepte', aufgaben: 'Aufgaben' };

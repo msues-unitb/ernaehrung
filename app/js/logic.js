@@ -4,7 +4,7 @@
 // Vorrat einen Status: 'da', 'wenig' oder nichts (= fehlt). `inhalt` sagt, wie
 // viel g oder ml in einer gezählten Einheit stecken.
 
-export const VERSION = 4;
+export const VERSION = 5;
 const GANZE = ['Stück', 'Packung', 'Dose']; // nur ganz kaufbar
 
 export function neuerZustand(daten) {
@@ -21,6 +21,10 @@ export function neuerZustand(daten) {
     if (rezept.art === 'regelmaessig') zustand.plan[rezept.id] = rezept.proWoche;
   }
   zustand.aufgaben = standardAufgaben(daten);
+  // Selbst verwaltete Artikel starten als vorhanden, nicht als Einkauf.
+  for (const [id, zutat] of Object.entries(zustand.zutaten)) {
+    if (zutat.eigen) zustand.vorrat[id] = 'da';
+  }
   return zustand;
 }
 
@@ -204,21 +208,41 @@ export function migrieren(alt, daten) {
   const z = structuredClone(alt);
   if (z.version < 2) aufVersion2(z);
   if (z.version < 3) aufVersion3(z);
-  aufVersion4(z, daten);
+  if (z.version < 4) aufVersion4(z, daten);
+  aufVersion5(z, daten);
   return z;
+}
+
+/** Legt eine Zutat aus den Standarddaten an, falls es den Namen noch nicht gibt. */
+function zutatErgaenzen(z, daten, id) {
+  const neu = daten.zutaten[id];
+  const vorhanden = Object.keys(z.zutaten)
+    .find((k) => k === id || z.zutaten[k].name.toLowerCase() === neu.name.toLowerCase());
+  if (vorhanden) return { id: vorhanden, neu: false };
+  z.zutaten[id] = structuredClone(neu);
+  return { id, neu: true };
+}
+
+/** Käse im Raclette und die ersten Supplemente. */
+function aufVersion5(z, daten) {
+  const kaese = zutatErgaenzen(z, daten, 'kaese').id;
+  for (const rezept of z.rezepte.filter((r) => r.name.toLowerCase() === 'raclette')) {
+    if (!rezept.zutaten.some((zeile) => zeile.zutat === kaese)) {
+      rezept.zutaten.push({ zutat: kaese, menge: 1, einheit: 'Packung' });
+    }
+  }
+  for (const id of ['vitamin-d', 'vitamin-b12', 'omega-3']) {
+    const zutat = zutatErgaenzen(z, daten, id);
+    if (zutat.neu) z.vorrat[zutat.id] = 'da';
+  }
+  z.version = 5;
 }
 
 /** Raclette und Haushaltsaufgaben. */
 function aufVersion4(z, daten) {
   const rezept = structuredClone(daten.rezepte.find((r) => r.id === 'raclette'));
   if (!z.rezepte.some((r) => r.name.toLowerCase() === 'raclette')) {
-    for (const zeile of rezept.zutaten) {
-      const neu = daten.zutaten[zeile.zutat];
-      const vorhanden = Object.keys(z.zutaten)
-        .find((k) => k === zeile.zutat || z.zutaten[k].name.toLowerCase() === neu.name.toLowerCase());
-      if (vorhanden) zeile.zutat = vorhanden;
-      else z.zutaten[zeile.zutat] = structuredClone(neu);
-    }
+    for (const zeile of rezept.zutaten) zeile.zutat = zutatErgaenzen(z, daten, zeile.zutat).id;
     z.rezepte.push(rezept);
   }
   z.aufgaben = standardAufgaben(daten);
