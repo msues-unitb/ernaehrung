@@ -26,6 +26,8 @@ button.haupt-knopf, button.an { background: var(--akzent); color: var(--auf-akze
 input, select { background: var(--bg); border: 1px solid var(--linie); border-radius: 8px; padding: 8px; min-height: 40px; min-width: 0; }
 input[type=checkbox] { width: 24px; height: 24px; min-height: 0; accent-color: var(--akzent); flex: none; }
 input[type=number] { width: 84px; text-align: right; }
+.status { display: flex; gap: 4px; flex: none; }
+.status button { padding: 0 9px; }
 .zaehler { display: flex; align-items: center; gap: 6px; }
 .zaehler button { width: 40px; padding: 0; }
 .zaehler output { min-width: 2ch; text-align: center; font-weight: 600; }

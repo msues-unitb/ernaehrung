@@ -17,36 +17,55 @@
   const leer = () => L.neuerZustand(daten);
 
   let z = leer();
-  gleich('Wochenbedarf Sojamilch', posten(z, 'sojamilch').fehlt, 1600);
+  gleich('Sojamilch in ganzen Packungen', posten(z, 'sojamilch').fehlt, 2);
   gleich('Wochenbedarf Bananen', posten(z, 'bananen').fehlt, 5);
-  gleich('Beeren: Menge plus Zusatz', [posten(z, 'beeren').fehlt, posten(z, 'beeren').zusaetzlich], [300, true]);
+  gleich('Beeren ohne Menge', posten(z, 'beeren').fehlt, null);
   gleich('Gerichte sind anfangs nicht geplant', posten(z, 'seitan'), undefined);
+  gleich('Sonnenblumenöl fehlt: immer auf der Liste', posten(z, 'sonnenblumenoel')?.name, 'Sonnenblumenöl');
+  z.vorrat.sonnenblumenoel = 'da';
+  gleich('Status da: nicht auf der Liste', posten(z, 'sonnenblumenoel'), undefined);
+  gleich('Ungeplant und fehlt: nicht auf der Liste', posten(z, 'chilipaste'), undefined);
+  z.vorrat.chilipaste = 'wenig';
+  gleich('Wenig: auf der Liste', posten(z, 'chilipaste')?.wenig, true);
 
   z.plan = { udonnudeln: 1, 'seitan-pfanne': 1 };
-  gleich('Brokkoli: Stück und Gramm addiert', posten(z, 'brokkoli').fehlt, 600);
-  gleich('Möhren: Gramm und Stück addiert', posten(z, 'moehren').fehlt, 400);
-  z.vorrat.brokkoli = 500;
-  gleich('Vorrat wird abgezogen', posten(z, 'brokkoli').fehlt, 100);
-  z.vorrat.brokkoli = 600;
+  gleich('Brokkoli in Stück', posten(z, 'brokkoli').fehlt, 2);
+  gleich('Möhren in Stück', posten(z, 'moehren').fehlt, 4);
+  z.vorrat.brokkoli = 1.5;
   gleich('Genug da: nicht auf der Liste', posten(z, 'brokkoli'), undefined);
-  z.vorrat.chilipaste = true;
-  gleich('Basic "da": nicht auf der Liste', posten(z, 'chilipaste'), undefined);
 
   z = leer();
   z.plan = { pasta: 2 };
-  z.abgehakt = { spinat: 500, pesto: null };
+  z.abgehakt = { spinat: 500, pesto: 2, zimt: null };
   L.einkaufUebernehmen(z);
-  gleich('Einkauf: Menge gebucht', z.vorrat.spinat, 500);
-  gleich('Einkauf: Basic gebucht', z.vorrat.pesto, true);
-  gleich('Einkauf: Haken geleert', z.abgehakt, {});
+  gleich('Einkauf: Menge gebucht', [z.vorrat.spinat, z.vorrat.pesto], [500, 2]);
+  gleich('Einkauf: Status gebucht', z.vorrat.zimt, 'da');
   L.kochen(z, 'pasta');
-  gleich('Kochen zieht ab', z.vorrat.spinat, 300);
+  gleich('Kochen zieht ab', [z.vorrat.spinat, z.vorrat.pesto], [300, 1]);
   gleich('Kochen verringert Plan', z.plan.pasta, 1);
   gleich('Vorrat wird nie negativ', z.vorrat.raeuchertofu, 0);
 
   z = leer();
   L.kochen(z, 'bananenshake');
   gleich('Regelmäßiges bleibt im Plan', z.plan.bananenshake, 4);
+
+  const alt = {
+    version: 1,
+    zutaten: {
+      brokkoli: { name: 'Brokkoli', einheit: 'g', stueckGramm: 400, kategorie: 'x' },
+      beeren: { name: 'Gefrorene Beeren', einheit: 'g', kategorie: 'x' },
+      hummus: { name: 'Hummus', einheit: null, kategorie: 'x' },
+      zimt: { name: 'Zimt', einheit: null, kategorie: 'x' },
+    },
+    rezepte: [{ id: 'w', name: 'W', art: 'gericht', zutaten: [{ zutat: 'hummus', menge: null, einheit: null }] }],
+    plan: { w: 2 }, vorrat: { brokkoli: 600, beeren: 250, hummus: true, zimt: true }, abgehakt: { brokkoli: 200 },
+  };
+  const neu = L.migrieren(alt);
+  gleich('Umstellung: Vorrat bleibt', neu.vorrat, { brokkoli: 1.5, beeren: 'da', hummus: 1, zimt: 'da' });
+  gleich('Umstellung: Plan bleibt', neu.plan, { w: 2 });
+  gleich('Umstellung: Hummus bekommt Menge', neu.rezepte[0].zutaten[0].menge, 1);
+  gleich('Umstellung: Öl ergänzt', neu.zutaten.sonnenblumenoel.immer, true);
+  gleich('Umstellung läuft nur einmal', L.migrieren(neu), neu);
 
   const ids = daten.rezepte.flatMap((r) => r.zutaten.map((zz) => zz.zutat));
   gleich('Alle Zutaten sind definiert', ids.filter((id) => !daten.zutaten[id]), []);

@@ -1,13 +1,15 @@
-// Liefert sofort aus dem Cache (offline im Supermarkt) und holt im Hintergrund
-// die neue Version, die beim nächsten Start erscheint.
-const CACHE = 'einkauf-v1';
+// Liefert alles aus dem Cache (offline im Supermarkt). Beim Veröffentlichen wird
+// der Cache-Name mit dem Commit gestempelt: Dadurch lädt der Browser alle Dateien
+// gemeinsam neu, und sie erscheinen beim nächsten Start.
+const CACHE = 'einkauf-dev';
 const DATEIEN = [
   './', 'index.html', 'style.css', 'js/app.js', 'js/logic.js', 'data/rezepte.json',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(DATEIEN)));
+  const frisch = DATEIEN.map((datei) => new Request(datei, { cache: 'reload' }));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(frisch)));
   self.skipWaiting();
 });
 
@@ -20,14 +22,5 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.open(CACHE).then(async (cache) => {
-    const treffer = await cache.match(e.request);
-    const netz = fetch(e.request).then((antwort) => {
-      if (antwort.ok) cache.put(e.request, antwort.clone());
-      return antwort;
-    });
-    if (!treffer) return netz;
-    e.waitUntil(netz.catch(() => {}));
-    return treffer;
-  }));
+  e.respondWith(caches.open(CACHE).then(async (cache) => (await cache.match(e.request)) ?? fetch(e.request)));
 });

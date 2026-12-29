@@ -28,6 +28,10 @@ der App bearbeiten.
 
 ## Annahmen (in der JSON anpassbar)
 
-- 1 Brokkoli = 400 g, 1 Möhre = 100 g
+- 1 Brokkoli = 400 g, 1 Möhre = 100 g, 1 Packung Sojamilch = 1000 ml
+- Hummus, Vleisch, Fladen, Pesto: 1 Packung je Rezept
 - Overnight Oats: 100 ml Sojamilch (aus „50–100 ml“)
-- Zutaten ohne Mengenangabe sind nur „da“ oder „fehlt“, auch TL-Angaben
+- Zutaten ohne Einheit haben den Status „da“, „wenig“ oder „fehlt“
+
+Ändert sich das Datenformat, `VERSION` und `migrieren` in `app/js/logic.js`
+anpassen, damit installierte Apps ihren Vorrat behalten.

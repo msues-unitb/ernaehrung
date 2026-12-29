@@ -23,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
+      - name: Cache-Version stempeln
+        run: sed -i "s/einkauf-dev/einkauf-$GITHUB_SHA/" app/sw.js
       # Veröffentlicht wird nur die App, nicht Tests und Werkzeuge.
       - uses: actions/upload-pages-artifact@v5
         with:

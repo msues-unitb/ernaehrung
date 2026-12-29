@@ -1,11 +1,15 @@
 // Reine Rechenlogik ohne DOM und ohne Speicher, damit sie testbar bleibt.
 //
-// Zutaten mit `einheit` werden in Mengen gezählt. Zutaten ohne Einheit kennen
-// im Vorrat nur "da" oder "fehlt".
+// Zutaten mit `einheit` werden in Mengen gezählt. Zutaten ohne Einheit haben im
+// Vorrat einen Status: 'da', 'wenig' oder nichts (= fehlt). `inhalt` sagt, wie
+// viel g oder ml in einer gezählten Einheit stecken.
+
+export const VERSION = 2;
+const GANZE = ['Stück', 'Packung', 'Dose']; // nur ganz kaufbar
 
 export function neuerZustand(daten) {
   const zustand = {
-    version: 1,
+    version: VERSION,
     zutaten: structuredClone(daten.zutaten),
     rezepte: structuredClone(daten.rezepte),
     plan: {},
@@ -24,10 +28,8 @@ const runden = (zahl) => Math.round(zahl * 100) / 100;
 export function inBasisMenge(zutat, zeile) {
   if (!zutat.einheit || zeile.menge == null) return null;
   if (!zeile.einheit || zeile.einheit === zutat.einheit) return zeile.menge;
-  if (zeile.einheit === 'Stück' && zutat.einheit === 'g' && zutat.stueckGramm) {
-    return zeile.menge * zutat.stueckGramm;
-  }
-  return null;
+  const inhalt = zutat.inhalt?.[zeile.einheit];
+  return inhalt ? zeile.menge / inhalt : null;
 }
 
 /** Summiert den Bedarf aller geplanten Rezepte je Zutat. */
@@ -51,18 +53,31 @@ export function bedarf(zustand) {
   return summe;
 }
 
-/** Was fehlt, um alles Geplante zu kochen? `fehlt: null` = ohne Mengenangabe. */
+/**
+ * Was muss gekauft werden? `fehlt: null` = ohne Mengenangabe. Status-Zutaten
+ * mit 'wenig' stehen immer auf der Liste, solche mit `immer` auch ungeplant.
+ */
 export function einkaufsliste(zustand) {
+  const geplant = bedarf(zustand);
+  const ids = new Set(geplant.keys());
+  for (const [id, zutat] of Object.entries(zustand.zutaten)) {
+    if (!zutat.einheit && (zutat.immer || zustand.vorrat[id] === 'wenig')) ids.add(id);
+  }
   const liste = [];
-  for (const [id, eintrag] of bedarf(zustand)) {
+  for (const id of ids) {
     const zutat = zustand.zutaten[id];
+    const eintrag = geplant.get(id) ?? { menge: 0, ohneMenge: false, fuer: new Set() };
     const da = zustand.vorrat[id];
     let fehlt = null;
-    if (zutat.einheit && eintrag.menge > 0) {
+    if (!zutat.einheit) {
+      if (da === 'da') continue;
+    } else if (eintrag.menge > 0) {
       fehlt = runden(eintrag.menge - (da || 0));
       if (fehlt <= 0) continue;
-    } else if (da) {
-      continue;
+      if (GANZE.includes(zutat.einheit)) fehlt = Math.ceil(fehlt);
+    } else {
+      if (da) continue;
+      if (GANZE.includes(zutat.einheit)) fehlt = 1;
     }
     liste.push({
       id,
@@ -70,7 +85,8 @@ export function einkaufsliste(zustand) {
       einheit: zutat.einheit,
       kategorie: zutat.kategorie,
       fehlt,
-      zusaetzlich: fehlt != null && eintrag.ohneMenge,
+      wenig: da === 'wenig',
+      zusaetzlich: fehlt != null && eintrag.menge > 0 && eintrag.ohneMenge,
       fuer: [...eintrag.fuer],
     });
   }
@@ -84,7 +100,7 @@ export function einkaufUebernehmen(zustand) {
   for (const [id, menge] of Object.entries(zustand.abgehakt)) {
     const zutat = zustand.zutaten[id];
     if (!zutat) continue;
-    if (!zutat.einheit) zustand.vorrat[id] = true;
+    if (!zutat.einheit) zustand.vorrat[id] = 'da';
     else if (menge > 0) zustand.vorrat[id] = runden((zustand.vorrat[id] || 0) + menge);
   }
   zustand.abgehakt = {};
@@ -110,7 +126,52 @@ export function zahl(wert) {
 
 export function mengenText(zutat, menge) {
   if (menge == null) return '';
-  let text = `${zahl(menge)} ${zutat.einheit}`;
-  if (zutat.stueckGramm) text += ` (≈ ${zahl(Math.round((menge / zutat.stueckGramm) * 10) / 10)} Stück)`;
-  return text;
+  const mehrzahl = { Packung: 'Packungen', Dose: 'Dosen' };
+  return `${zahl(menge)} ${(menge !== 1 && mehrzahl[zutat.einheit]) || zutat.einheit}`;
+}
+
+/** Hebt gespeicherte Daten auf den aktuellen Stand, ohne Vorrat und Plan zu verlieren. */
+export function migrieren(alt) {
+  if (alt.version >= VERSION) return alt;
+  const z = structuredClone(alt);
+  const gezaehlt = {
+    brokkoli: { einheit: 'Stück', inhalt: { g: 400 } },
+    moehren: { einheit: 'Stück', inhalt: { g: 100 } },
+    sojamilch: { einheit: 'Packung', inhalt: { ml: 1000 } },
+    hummus: { einheit: 'Packung' },
+    vleisch: { einheit: 'Packung' },
+    fladen: { einheit: 'Packung' },
+    pesto: { einheit: 'Packung' },
+  };
+  const teiler = { brokkoli: 400, moehren: 100, sojamilch: 1000 };
+  for (const [id, neu] of Object.entries(gezaehlt)) {
+    if (!z.zutaten[id]) continue;
+    delete z.zutaten[id].stueckGramm;
+    Object.assign(z.zutaten[id], neu);
+    if (z.vorrat[id] === true) z.vorrat[id] = 1;
+    else if (z.vorrat[id] && teiler[id]) z.vorrat[id] = runden(z.vorrat[id] / teiler[id]);
+  }
+  for (const id of ['haferflocken', 'beeren']) {
+    if (z.zutaten[id]) z.zutaten[id].einheit = null;
+  }
+  for (const [id, zutat] of Object.entries(z.zutaten)) {
+    if (zutat.einheit) continue;
+    if (z.vorrat[id]) z.vorrat[id] = 'da';
+    else delete z.vorrat[id];
+  }
+  const oel = Object.values(z.zutaten).find((i) => i.name.toLowerCase() === 'sonnenblumenöl');
+  if (oel) oel.immer = true;
+  else {
+    z.zutaten.sonnenblumenoel = { name: 'Sonnenblumenöl', einheit: null, immer: true, kategorie: 'Vorratsschrank' };
+  }
+  for (const rezept of z.rezepte) {
+    for (const zeile of rezept.zutaten) {
+      if (zeile.menge == null && ['hummus', 'vleisch', 'fladen', 'pesto'].includes(zeile.zutat)) {
+        Object.assign(zeile, { menge: 1, einheit: 'Packung' });
+      }
+    }
+  }
+  z.abgehakt = {}; // gemerkte Mengen wären noch in den alten Einheiten
+  z.version = VERSION;
+  return z;
 }

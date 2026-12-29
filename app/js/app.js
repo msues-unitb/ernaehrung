@@ -86,7 +86,8 @@ function ansichtEinkauf() {
 function einkaufsZeile(posten) {
   const zutat = zustand.zutaten[posten.id];
   const an = posten.id in zustand.abgehakt;
-  const menge = L.mengenText(zutat, posten.fehlt) + (posten.zusaetzlich ? ' + etwas mehr' : '');
+  const menge = [L.mengenText(zutat, posten.fehlt) + (posten.zusaetzlich ? ' + etwas mehr' : ''), posten.wenig && 'wird knapp']
+    .filter(Boolean).join(' · ');
   return el('label', { className: `zeile${an ? ' erledigt' : ''}` },
     el('input', {
       type: 'checkbox',
@@ -99,7 +100,7 @@ function einkaufsZeile(posten) {
     el('span', { className: 'haupt' },
       el('strong', {}, posten.name),
       menge && el('span', {}, ` · ${menge}`),
-      el('span', { className: 'klein' }, posten.fuer.join(', ')),
+      el('span', { className: 'klein' }, posten.fuer.join(', ') || (posten.wenig ? '' : 'immer vorrätig')),
     ),
     // Gekaufte Menge anpassen, z. B. weil die Packung größer ist als der Bedarf.
     an && posten.einheit && el('input', {
@@ -168,11 +169,15 @@ function vorratsZeile(zutat) {
         }),
         el('span', { style: 'width:4.5em' }, zutat.einheit),
       ]
-    : el('button', {
-        className: wert ? 'an' : '',
-        'aria-pressed': String(Boolean(wert)),
-        onclick: () => aendern(() => { zustand.vorrat[zutat.id] = !wert; }),
-      }, wert ? 'Da' : 'Fehlt');
+    : el('div', { className: 'status', role: 'group', 'aria-label': `Status ${zutat.name}` },
+        [['da', 'Da'], ['wenig', 'Wenig'], [undefined, 'Fehlt']].map(([status, text]) => el('button', {
+          className: wert === status ? 'an' : '',
+          'aria-pressed': String(wert === status),
+          onclick: () => aendern(() => {
+            if (status) zustand.vorrat[zutat.id] = status;
+            else delete zustand.vorrat[zutat.id];
+          }),
+        }, text)));
   return el('div', { className: 'zeile' }, el('span', { className: 'haupt' }, zutat.name), feld);
 }
 
@@ -304,7 +309,7 @@ async function importieren(e) {
   try {
     const neu = JSON.parse(await datei.text());
     pruefen(neu);
-    mitRueckgaengig('Daten importiert', () => { zustand = neu; });
+    mitRueckgaengig('Daten importiert', () => { zustand = L.migrieren(neu); });
   } catch {
     melden('Diese Datei ist keine gültige Sicherung.');
   }
@@ -313,7 +318,7 @@ async function importieren(e) {
 /** Wirft, wenn die Daten nicht zur App passen. */
 function pruefen(z) {
   const objekt = (o) => o && typeof o === 'object' && !Array.isArray(o);
-  const ok = z?.version === 1 && objekt(z.zutaten) && objekt(z.plan) && objekt(z.vorrat) && objekt(z.abgehakt)
+  const ok = [1, L.VERSION].includes(z?.version) && objekt(z.zutaten) && objekt(z.plan) && objekt(z.vorrat) && objekt(z.abgehakt)
     && Object.values(z.zutaten).every((i) => typeof i.name === 'string' && typeof i.kategorie === 'string')
     && Array.isArray(z.rezepte)
     && z.rezepte.every((r) => typeof r.name === 'string' && r.zutaten.every((i) => z.zutaten[i.zutat]));
@@ -337,7 +342,8 @@ function zeichnen() {
 async function start() {
   const gespeichert = localStorage.getItem(SCHLUESSEL);
   if (gespeichert) {
-    zustand = JSON.parse(gespeichert);
+    zustand = L.migrieren(JSON.parse(gespeichert));
+    speichern();
   } else {
     zustand = L.neuerZustand(await (await fetch('data/rezepte.json')).json());
     speichern();
@@ -352,7 +358,8 @@ async function start() {
   }
   zeichnen();
   navigator.storage?.persist?.();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  // Lokal ohne Service Worker, sonst zeigt der Cache alte Dateien.
+  if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname)) navigator.serviceWorker.register('sw.js');
 }
 
 start();
